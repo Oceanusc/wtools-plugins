@@ -38,14 +38,29 @@ try {
   const page = await browser.newPage({ viewport:{width:1280,height:850} });
   const errors=[]; page.on('pageerror', e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}`);
-  await page.locator('#source .cm-content').waitFor();
+  const sourceEditor = page.locator('#source .cm-content');
   const result = () => page.locator('#result .cm-content').innerText();
   const input = async text => {
-    await page.locator('#source .cm-content').click(); await page.keyboard.press('Control+a'); await page.keyboard.insertText(text);
+    await sourceEditor.click(); await page.keyboard.press('Control+a'); await page.keyboard.insertText(text);
   };
+  await sourceEditor.waitFor();
+  assert.equal((await sourceEditor.innerText()).trim(), '');
+  assert.equal((await result()).trim(), '');
+  assert.equal(await page.getByRole('button', { name: '示例', exact: true }).count(), 0);
+  await page.locator('#help').click();
+  assert.equal(await page.locator('#help-content button').count(), 0);
+  await page.locator('#help').click();
+  await page.locator('#indent').selectOption('4');
+  assert.equal(await page.locator('#result-status').getAttribute('data-error'), null);
+  await page.locator('#indent').selectOption('2');
+  const fixture = JSON.stringify({ items: [
+    { id: 1, name: 'JSON 格式化', active: true },
+    { id: 2, name: '数据转换', active: true },
+    { id: 3, active: false }
+  ] });
+  await input(fixture);
   await page.locator('[data-action="minify"]').click();
-  assert.equal(JSON.parse(await result()).project, 'WTools');
-  assert.equal((await result()).split('\n').length,1);
+  assert.equal(await result(), fixture);
   await page.locator('#expression').fill('this.items.filter(x => x.active).map(x => x.name)');
   await page.locator('#run').click(); await page.waitForFunction(()=>!document.querySelector('#run').disabled);
   assert.match(await page.locator('#run-status').innerText(), /运行成功/);
@@ -93,8 +108,6 @@ try {
   assert.deepEqual(JSON.parse(await result()),{q:'hello world',tag:['a','b']});
   await page.locator('[data-action="typescript"]').click(); assert.match(await result(),/export type Root/);
   const downloadPromise = page.waitForEvent('download'); await page.locator('#download').click(); assert.equal((await downloadPromise).suggestedFilename(),'result.ts');
-  await page.locator('#example').click();
-  await page.locator('#expression').fill('this.items.filter(item => item.active).map(item => item.name)');
   await page.waitForTimeout(5100);
   await page.screenshot({path:path.join(here,'preview.png'),fullPage:true});
   await page.setViewportSize({width:700,height:600});
@@ -102,6 +115,7 @@ try {
   assert.deepEqual(errors,[]);
   // Also verify the plugin works when opened directly without a web server.
   await page.goto('file:///' + path.join(root, 'index.html').replaceAll('\\','/'));
+  await input(fixture);
   await page.locator('#expression').fill('this.items.length'); await page.locator('#run').click();
   await page.waitForFunction(()=>document.querySelector('#run-status').textContent.includes('运行成功'));
   assert.equal(JSON.parse(await result()),3);

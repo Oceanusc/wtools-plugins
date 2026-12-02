@@ -12,11 +12,6 @@ import { parseInput, toXML, toTypeScript } from './convert.js';
 import runnerCode from './filter-runner.txt';
 
 const $ = id => document.getElementById(id);
-const sample = { project: 'WTools', description: '让数据，清晰有序。', version: '1.0.0', items: [
-  { id: 1, name: 'JSON 格式化', category: 'development', active: true },
-  { id: 2, name: '数据转换', category: 'productivity', active: true },
-  { id: 3, name: '灵感收集', category: 'productivity', active: false }
-], meta: { total: 3, formats: ['JSON', 'XML', 'YAML'], updatedAt: '2026-11-24' } };
 const colors = HighlightStyle.define([
   { tag: tags.propertyName, color: '#9b5681' }, { tag: tags.string, color: '#3b8b78' },
   { tag: tags.number, color: '#c08a49' }, { tag: [tags.bool, tags.null], color: '#8071c7' },
@@ -28,7 +23,7 @@ const setText = (view, text) => view.dispatch({ changes: { from: 0, to: view.sta
 const size = text => `${new TextEncoder().encode(text).length.toLocaleString()} B · ${text.split('\n').length.toLocaleString()} 行`;
 function message(text, error = false) { $('message').textContent = text; $('message').hidden = false; $('message').toggleAttribute('data-error', error); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('message').hidden = true, 5000); }
 function status(id, text, error = false) { $(id).textContent = text; $(id).toggleAttribute('data-error', error); }
-const source = new EditorView({ parent: $('source'), state: EditorState.create({ doc: JSON.stringify(sample, null, 2), extensions: [basicSetup, json(), syntaxHighlighting(colors), sourceIndent.of(indentUnit.of('  ')), wrapSource.of([]), keymap.of([indentWithTab]), EditorView.contentAttributes.of({ 'aria-label': '源数据编辑器' }), EditorView.updateListener.of(update => {
+const source = new EditorView({ parent: $('source'), state: EditorState.create({ extensions: [basicSetup, json(), syntaxHighlighting(colors), sourceIndent.of(indentUnit.of('  ')), wrapSource.of([]), keymap.of([indentWithTab]), EditorView.contentAttributes.of({ 'aria-label': '源数据编辑器' }), EditorView.updateListener.of(update => {
   if (!update.docChanged) return;
   $('source-size').textContent = size(source.state.doc.toString());
   if (!suppress) {
@@ -70,7 +65,7 @@ function action(type) {
     if (type === 'minify') show(JSON.stringify(value), 'JSON', true, '压缩完成');
     if (type === 'escape') show(JSON.stringify(JSON.stringify(value)), 'JSON', true, '转义完成');
     if (type === 'unescape') {
-      if (typeof value !== 'string') throw new Error('反转义需要输入 JSON 字符串，例如 "{\\"name\\":\\"WTools\\"}"');
+      if (typeof value !== 'string') throw new Error('反转义需要输入包含 JSON 内容的字符串');
       const unescaped = JSON.parse(value); show(unescaped, 'JSON', false, '反转义完成');
     }
     if (type === 'xml') show(toXML(value, indentation()), 'XML', true, '已转换为 XML');
@@ -80,8 +75,10 @@ function action(type) {
 }
 $('format').onclick = () => action('format');
 document.querySelectorAll('[data-action]').forEach(button => button.onclick = () => action(button.dataset.action));
-$('indent').onchange = () => { source.dispatch({ effects: sourceIndent.reconfigure(indentUnit.of(indentation())) }); action('format'); };
-$('example').onclick = () => { cancelRun(); replaceSource(JSON.stringify(sample, null, indentation())); show(sample); };
+$('indent').onchange = () => {
+  source.dispatch({ effects: sourceIndent.reconfigure(indentUnit.of(indentation())) });
+  if (source.state.doc.toString().trim()) action('format');
+};
 $('clear').onclick = () => { cancelRun(); replaceSource(''); show('', 'JSON', true, '已清空'); source.focus(); };
 $('search').onclick = () => { source.focus(); openSearchPanel(source); };
 $('open').onclick = () => $('file').click();
@@ -150,7 +147,6 @@ addEventListener('message', event => {
 });
 $('run').onclick = run;
 $('help').onclick = () => { $('help-content').hidden = !$('help-content').hidden; $('help').setAttribute('aria-expanded', String(!$('help-content').hidden)); };
-document.querySelectorAll('[data-expression]').forEach(button => button.onclick = () => { $('expression').value = button.dataset.expression; $('expression').focus(); });
 addEventListener('keydown', event => {
   if (!(event.ctrlKey || event.metaKey)) return;
   if (event.key === 'Enter') { event.preventDefault(); run(); }
@@ -165,4 +161,6 @@ handle.onpointerdown = event => {
 };
 let split = 50;
 handle.onkeydown = event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); split = Math.max(25, Math.min(75, split + (event.key === 'ArrowLeft' ? -5 : 5))); setSplit(split); } };
-$('source-size').textContent = size(source.state.doc.toString()); validate(); show(sample, 'JSON', false, '示例数据已就绪');
+$('source-size').textContent = size(source.state.doc.toString());
+$('result-size').textContent = size(result.state.doc.toString());
+validate();

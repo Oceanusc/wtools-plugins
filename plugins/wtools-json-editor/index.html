@@ -11,7 +11,7 @@
   <nav class="toolbar" aria-label="JSON 操作">
     <div class="tool-group"><button id="format" class="primary" title="Ctrl+Shift+F">格式化</button><button data-action="minify">压缩</button><button data-action="escape">转义</button><button data-action="unescape">反转义</button></div>
     <span class="divider"></span><div class="tool-group"><button data-action="xml">XML</button><button data-action="typescript">TS</button></div>
-    <span class="divider"></span><div class="tool-group"><button id="example">示例</button><button id="open">打开文件</button><input id="file" type="file" accept=".json,.yaml,.yml,.xml,.txt" hidden></div>
+    <span class="divider"></span><div class="tool-group"><button id="open">打开文件</button><input id="file" type="file" accept=".json,.yaml,.yml,.xml,.txt" hidden></div>
     <div class="toolbar-end"><label class="auto-label"><input type="checkbox" id="auto" checked>自动转换</label><select id="indent" aria-label="缩进"><option value="2">2 空格</option><option value="4">4 空格</option><option value="tab">Tab</option></select></div>
   </nav>
   <main class="workspace">
@@ -28,8 +28,8 @@
     </section>
   </main>
   <section class="filter-panel" aria-label="JavaScript 数据过滤">
-    <div class="filter-input"><span class="js-icon">this</span><input id="expression" aria-label="JavaScript 过滤表达式" spellcheck="false" placeholder="JS 过滤；示例 .items.filter(x => x.active)"><span id="run-status" class="run-status"></span><button id="run" class="primary">运行</button><button id="help" aria-expanded="false" title="语法帮助">?</button></div>
-    <div id="help-content" hidden><p><code>this</code> 或 <code>data</code> 代表整个 JSON。输入表达式后按 Ctrl+Enter 运行。</p><div class="examples"><button data-expression="Object.keys(this)">获取所有键</button><button data-expression="Object.values(this)">获取所有值</button><button data-expression="this.items.filter(x => x.active).map(x => x.name)">筛选示例数据</button></div></div>
+    <div class="filter-input"><span class="js-icon">this</span><input id="expression" aria-label="JavaScript 过滤表达式" spellcheck="false" placeholder="输入 JavaScript 过滤表达式"><span id="run-status" class="run-status"></span><button id="run" class="primary">运行</button><button id="help" aria-expanded="false" title="语法帮助">?</button></div>
+    <div id="help-content" hidden><p><code>this</code> 或 <code>data</code> 代表整个 JSON。输入表达式后按 Ctrl+Enter 运行。</p></div>
   </section>
   <div id="message" role="status" aria-live="polite" hidden></div>
   <script src="app.js"></script>
