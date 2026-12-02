@@ -446,7 +446,7 @@ async function executeBatch(undo) {
 addRule();
 switchMode('replace', false);
 setBusy(false);
-if (!native) notice('批量重命名需要 WTools 0.8.1 或更新版本。', true);
+if (!native) notice('批量重命名需要 WTools 0.8.2 或更新版本。', true);
 host?.onPluginEnter?.(enter);
 window.addEventListener('wtools-rename-drop', event => {
   void enter({ code: 'batch-rename', type: 'files', payload: event.detail });

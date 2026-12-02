@@ -3,7 +3,7 @@
     {
       "directory": "wtools-batch-rename",
       "category": "system",
-      "minWtoolsVersion": "0.8.1",
+      "minWtoolsVersion": "0.8.2",
       "featured": false,
       "publishedAt": 1796227200000
     },
