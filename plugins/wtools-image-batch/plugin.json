@@ -2,7 +2,7 @@
   "name": "wtools-image-batch",
   "title": "图片批量处理",
   "description": "批量图片压缩、格式转换、修改尺寸、添加水印、添加圆角、添加边框、补边留白、裁剪、旋转、翻转、合并为图片、合并为 PDF、合并为 GIF 与手动裁剪。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "WTools",
   "main": "index.html",
   "logo": "logo.svg",

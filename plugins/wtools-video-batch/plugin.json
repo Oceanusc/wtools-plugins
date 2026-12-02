@@ -2,7 +2,7 @@
   "name": "wtools-video-batch",
   "title": "视频批量处理",
   "description": "批量视频压缩、时长裁剪、画面裁剪、格式转换、转为动图、添加水印、修改尺寸、视频封面、视频加速、视频翻转、视频旋转、视频合并、音频处理与帧提取。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "WTools",
   "main": "index.html",
   "logo": "logo.svg",

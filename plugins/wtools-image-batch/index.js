@@ -2,6 +2,10 @@ import { getExt, formatBytes } from './codecs.js';
 import { decodeImageFile, processSingle, cropRegion, mergeToPdf, mergeToImage, mergeToGif } from './engine.js';
 
 const $ = id => document.getElementById(id);
+const api = window.wtools;
+const hostFiles = api?.hasCapability?.('files');
+const browserDirectoryPicker = typeof window.showDirectoryPicker === 'function';
+const HOST_FILE_LIMIT = 16 * 1024 * 1024;
 
 const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'tiff', 'tif', 'avif', 'bmp', 'gif', 'ico', 'svg']);
 const MERGE_MODES = new Set(['merge-pdf', 'merge-image', 'merge-gif']);
@@ -25,7 +29,7 @@ const state = {
   mcIndex: 0,
   mcMap: new Map(), // id -> { blob, name, width, height, rect }
   dragId: null,
-  saveDirHandle: null,
+  saveDirectory: null,
   settings: { theme: 'light', downloadMode: 'zip' },
 };
 
@@ -85,32 +89,40 @@ async function restoreDirHandle() {
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => resolve(null);
     });
-    if (handle) {
-      state.saveDirHandle = handle;
+    if (handle && !state.saveDirectory) {
+      state.saveDirectory = handle;
       updateSaveDirUi();
     }
   } catch { /* ignore */ }
 }
 
 function updateSaveDirUi() {
-  const name = state.saveDirHandle ? state.saveDirHandle.name : '默认下载目录';
-  const dirText = state.saveDirHandle ? `📁 ${name}` : '默认下载目录';
+  const directory = state.saveDirectory;
+  const dirText = directory ? `📁 ${directory.name}` : '默认下载目录';
   if ($('settings-dir-name')) $('settings-dir-name').textContent = dirText;
-  if ($('btn-clear-dir')) $('btn-clear-dir').hidden = !state.saveDirHandle;
+  if ($('btn-clear-dir')) $('btn-clear-dir').hidden = !directory;
   if ($('results-save-hint')) $('results-save-hint').textContent = `保存位置：${dirText}`;
 }
 
-async function pickSaveDirectory() {
-  if (typeof window.showDirectoryPicker !== 'function') {
+async function pickSaveDirectory(useBrowser = false) {
+  if (!hostFiles && !browserDirectoryPicker) {
     showToast('当前环境不支持自定义保存目录，将使用系统默认下载目录', true);
     return;
   }
   try {
-    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
-    state.saveDirHandle = handle;
-    await persistDirHandle(handle);
+    if (hostFiles && !useBrowser) {
+      const [path] = await api.showOpenDialog({ title: '选择图片处理结果保存目录', properties: ['openDirectory'] }) ?? [];
+      if (!path) return;
+      const name = path.split(/[\\/]/).filter(Boolean).at(-1);
+      state.saveDirectory = { path, name };
+      await persistDirHandle(null);
+    } else {
+      const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      state.saveDirectory = handle;
+      await persistDirHandle(handle);
+    }
     updateSaveDirUi();
-    showToast(`已设置保存目录：${handle.name}`);
+    showToast(`已设置保存目录：${state.saveDirectory.name}`);
   } catch (err) {
     if (err?.name !== 'AbortError') {
       showToast(err?.message || '无法选择保存目录', true);
@@ -119,7 +131,7 @@ async function pickSaveDirectory() {
 }
 
 async function clearSaveDirectory() {
-  state.saveDirHandle = null;
+  state.saveDirectory = null;
   await persistDirHandle(null);
   updateSaveDirUi();
   showToast('已恢复为默认下载目录');
@@ -137,18 +149,25 @@ async function writeToDirHandle(handle, blob, filename) {
   await writable.close();
 }
 
-async function saveBlob(blob, filename, silent = false) {
-  if (state.saveDirHandle) {
+async function saveBlob(blob, filename, silent = false, directory = state.saveDirectory) {
+  let fallback = '';
+  if (directory) {
     try {
-      await writeToDirHandle(state.saveDirHandle, blob, filename);
+      if (directory.path) {
+        if (blob.size > HOST_FILE_LIMIT) throw new Error('文件超过宿主的 16 MiB 写入上限');
+        const path = directory.path.replace(/[\\/]+$/, '') + '\\' + filename;
+        if (!await api.fs.writeFile(path, blob, { overwrite: true })) throw new Error('文件未写入');
+      } else {
+        await writeToDirHandle(directory, blob, filename);
+      }
       if (!silent) {
-        const msg = `已保存到「${state.saveDirHandle.name}」：${filename}`;
+        const msg = `已保存到「${directory.name}」：${filename}`;
         showToast(msg);
         if ($('results-save-hint')) $('results-save-hint').textContent = msg;
       }
       return true;
     } catch (err) {
-      showToast(`写入目录失败（${err.message}），已改用默认下载`, true);
+      fallback = `写入目录失败（${err.message}），`;
     }
   }
 
@@ -161,10 +180,10 @@ async function saveBlob(blob, filename, silent = false) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   if (!silent) {
-    showToast(`已发起下载：${filename}\n请在系统「下载」目录查看文件。`);
+    showToast(`${fallback}已发起下载：${filename}\n请在系统「下载」目录查看文件。`, Boolean(fallback));
     if ($('results-save-hint')) $('results-save-hint').textContent = `已发起下载：${filename}（请在「下载」目录查看）`;
   }
-  return true;
+  return false;
 }
 
 function loadSettings() {
@@ -727,14 +746,17 @@ async function downloadAllResults() {
     return;
   }
   if (state.settings.downloadMode === 'individual' || !window.JSZip) {
+    const directory = state.saveDirectory;
+    let saved = 0;
     for (const r of ok) {
-      await saveBlob(r.blob, r.name, true);
-      if (!state.saveDirHandle) await new Promise(resolve => setTimeout(resolve, 120));
+      if (await saveBlob(r.blob, r.name, true, directory)) saved++;
+      else await new Promise(resolve => setTimeout(resolve, 120));
     }
-    const msg = state.saveDirHandle
-      ? `已保存 ${ok.length} 个文件到「${state.saveDirHandle.name}」`
-      : `已发起下载 ${ok.length} 个文件\n请在系统「下载」目录查看文件。`;
-    showToast(msg);
+    const messages = [];
+    if (saved) messages.push(`已保存 ${saved} 个文件到「${directory.name}」`);
+    if (saved < ok.length) messages.push(`已发起下载 ${ok.length - saved} 个文件，请在系统「下载」目录查看。`);
+    const msg = messages.join('\n');
+    showToast(msg, Boolean(directory && saved < ok.length));
     if ($('results-save-hint')) $('results-save-hint').textContent = msg.replace('\n', ' ');
     return;
   }
@@ -1168,7 +1190,7 @@ function bindEvents() {
   $('btn-continue').addEventListener('click', hideResultsView);
   $('btn-replace').addEventListener('click', replaceOriginalsWithResults);
   $('btn-download-results').addEventListener('click', downloadAllResults);
-  $('btn-pick-dir-bar').addEventListener('click', pickSaveDirectory);
+  $('btn-pick-dir-bar').addEventListener('click', () => pickSaveDirectory());
 
   // Dialogs
   $('preview-close').addEventListener('click', () => $('preview-dialog').close());
@@ -1176,7 +1198,9 @@ function bindEvents() {
   $('settings-close').addEventListener('click', () => $('settings-dialog').close());
   $('theme-select').addEventListener('change', e => { state.settings.theme = e.target.value; saveSettings(); });
   $('download-mode-select').addEventListener('change', e => { state.settings.downloadMode = e.target.value; saveSettings(); });
-  $('btn-pick-dir').addEventListener('click', pickSaveDirectory);
+  $('btn-pick-dir').addEventListener('click', () => pickSaveDirectory());
+  $('btn-pick-browser-dir').hidden = !(hostFiles && browserDirectoryPicker);
+  $('btn-pick-browser-dir').addEventListener('click', () => pickSaveDirectory(true));
   $('btn-clear-dir').addEventListener('click', clearSaveDirectory);
 
   // Shortcuts

@@ -8,6 +8,10 @@ import {
 } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
+const api = window.wtools;
+const hostFiles = api?.hasCapability?.('files');
+const browserDirectoryPicker = typeof window.showDirectoryPicker === 'function';
+const HOST_FILE_LIMIT = 16 * 1024 * 1024;
 const STORAGE_KEY = 'wtools-video-batch-prefs-v1';
 const CIRCUMFERENCE = 2 * Math.PI * 19;
 
@@ -17,7 +21,7 @@ const state = {
   running: false,
   cancelAll: false,
   prefs: { theme: 'auto', autoDownload: false },
-  saveDirHandle: null,
+  saveDirectory: null,
   extra: {
     wmImageFile: null,
     coverFile: null,
@@ -98,44 +102,66 @@ function triggerDownload(blob, fileName) {
 }
 
 async function saveOutput(blob, fileName, { silent = false } = {}) {
-  if (state.saveDirHandle) {
+  const directory = state.saveDirectory;
+  let fallback = '';
+  if (directory) {
     try {
-      let perm = await state.saveDirHandle.queryPermission({ mode: 'readwrite' });
-      if (perm !== 'granted') {
-        perm = await state.saveDirHandle.requestPermission({ mode: 'readwrite' });
-      }
-      if (perm === 'granted') {
-        const fileHandle = await state.saveDirHandle.getFileHandle(fileName, { create: true });
+      if (directory.path) {
+        if (blob.size > HOST_FILE_LIMIT) throw new Error('文件超过宿主的 16 MiB 写入上限');
+        const path = directory.path.replace(/[\\/]+$/, '') + '\\' + fileName;
+        if (!await api.fs.writeFile(path, blob, { overwrite: true })) throw new Error('文件未写入');
+      } else {
+        let perm = await directory.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') perm = await directory.requestPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') throw new Error('未获得该目录的写入权限');
+        const fileHandle = await directory.getFileHandle(fileName, { create: true });
         const writable = await fileHandle.createWritable();
         await writable.write(blob);
         await writable.close();
-        if (!silent) toast(`已保存到目录「${state.saveDirHandle.name}」：${fileName}`);
-        return;
       }
+      if (!silent) toast(`已保存到目录「${directory.name}」：${fileName}`);
+      return;
     } catch (err) {
-      toast(`写入自定义目录失败，已回退为默认下载：${err.message}`, true);
+      fallback = `写入目录失败（${err.message}），`;
     }
   }
   triggerDownload(blob, fileName);
-  if (!silent) toast(`已开始下载：${fileName}（可在系统“下载”目录查看）`);
+  if (!silent || fallback) toast(`${fallback}已开始下载：${fileName}（可在系统“下载”目录查看）`, Boolean(fallback));
 }
 
 function updateSaveDirUI() {
   const nameEl = $('save-dir-name');
   const clearBtn = $('clear-dir-btn');
   const pickBtn = $('pick-dir-btn');
-  if (typeof window.showDirectoryPicker !== 'function') {
+  if (!hostFiles && !browserDirectoryPicker) {
     nameEl.textContent = '默认下载目录（当前环境不支持自选）';
     pickBtn.disabled = true;
     clearBtn.hidden = true;
     return;
   }
-  if (state.saveDirHandle) {
-    nameEl.textContent = state.saveDirHandle.name;
+  if (state.saveDirectory) {
+    nameEl.textContent = state.saveDirectory.name;
     clearBtn.hidden = false;
   } else {
     nameEl.textContent = '默认下载目录';
     clearBtn.hidden = true;
+  }
+}
+
+async function pickSaveDirectory(useBrowser = false) {
+  try {
+    if (hostFiles && !useBrowser) {
+      const [path] = await api.showOpenDialog({ title: '选择视频处理结果保存目录', properties: ['openDirectory'] }) ?? [];
+      if (!path) return;
+      const name = path.split(/[\\/]/).filter(Boolean).at(-1);
+      state.saveDirectory = { path, name };
+    } else {
+      state.saveDirectory = await window.showDirectoryPicker({ mode: 'readwrite' });
+    }
+    updateSaveDirUI();
+    toast(`已设置保存目录：${state.saveDirectory.name}`);
+  } catch (err) {
+    if (err?.name !== 'AbortError') toast(`选择目录失败：${err.message}`, true);
   }
 }
 
@@ -890,22 +916,11 @@ function bindEvents() {
     state.prefs.autoDownload = e.target.checked;
     savePrefs();
   });
-  $('pick-dir-btn').addEventListener('click', async () => {
-    if (typeof window.showDirectoryPicker !== 'function') {
-      toast('当前环境不支持选择保存目录', true);
-      return;
-    }
-    try {
-      const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
-      state.saveDirHandle = handle;
-      updateSaveDirUI();
-      toast(`已设置保存目录：${handle.name}`);
-    } catch (err) {
-      if (err?.name !== 'AbortError') toast(`选择目录失败：${err.message}`, true);
-    }
-  });
+  $('pick-dir-btn').addEventListener('click', () => pickSaveDirectory());
+  $('pick-browser-dir-btn').hidden = !(hostFiles && browserDirectoryPicker);
+  $('pick-browser-dir-btn').addEventListener('click', () => pickSaveDirectory(true));
   $('clear-dir-btn').addEventListener('click', () => {
-    state.saveDirHandle = null;
+    state.saveDirectory = null;
     updateSaveDirUI();
     toast('已恢复为默认下载目录');
   });

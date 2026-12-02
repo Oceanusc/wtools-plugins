@@ -12,7 +12,7 @@
       "category": "productivity",
       "minWtoolsVersion": "0.7.0",
       "featured": false,
-      "publishedAt": 1796140800000
+      "publishedAt": 1796227200000
     },
     {
       "directory": "wtools-crypto",
@@ -96,7 +96,7 @@
       "category": "text",
       "minWtoolsVersion": "0.6.7",
       "featured": false,
-      "publishedAt": 1795525713872
+      "publishedAt": 1796227200000
     },
     {
       "directory": "wtools-he-calendar",
@@ -117,21 +117,21 @@
       "category": "media",
       "minWtoolsVersion": "0.6.7",
       "featured": false,
-      "publishedAt": 1795679600000
+      "publishedAt": 1796227200000
     },
     {
       "directory": "wtools-video-batch",
       "category": "media",
       "minWtoolsVersion": "0.6.7",
       "featured": false,
-      "publishedAt": 1795679600000
+      "publishedAt": 1796227200000
     },
     {
       "directory": "wtools-color-assistant",
       "category": "media",
       "minWtoolsVersion": "0.6.7",
       "featured": false,
-      "publishedAt": 1795622400000
+      "publishedAt": 1796227200000
     }
   ]
 }

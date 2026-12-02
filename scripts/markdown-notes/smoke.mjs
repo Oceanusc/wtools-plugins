@@ -11,9 +11,9 @@ const browser=await chromium.launch({channel:'msedge',headless:true});
 const context=await browser.newContext({viewport:{width:1280,height:900},acceptDownloads:true});
 await context.addInitScript(()=>{
   const get=id=>JSON.parse(localStorage.getItem('wtools:doc:'+id)||'null');
-  const db={get,put:doc=>{if(window.failSave)throw Error('测试：磁盘空间不足');const rev=crypto.randomUUID();localStorage.setItem('wtools:doc:'+doc._id,JSON.stringify({...doc,_rev:rev}));return {ok:true,id:doc._id,rev};},remove:id=>{localStorage.removeItem('wtools:doc:'+id);return {ok:true};},allDocs:prefix=>Object.keys(localStorage).filter(k=>k.startsWith('wtools:doc:'+prefix)).map(k=>JSON.parse(localStorage.getItem(k)))};
+  const db={get,put:doc=>{if(window.failSave)throw Error('测试：磁盘空间不足');const rev=crypto.randomUUID();localStorage.setItem('wtools:doc:'+doc._id,JSON.stringify({...doc,_rev:rev}));return {ok:true,id:doc._id,rev};},remove:(id,rev)=>{if(get(id)&&get(id)._rev!==rev)return {error:true,message:'修订号冲突'};localStorage.removeItem('wtools:doc:'+id);return {ok:true};},allDocs:prefix=>Object.keys(localStorage).filter(k=>k.startsWith('wtools:doc:'+prefix)).map(k=>JSON.parse(localStorage.getItem(k))),onChanged:cb=>{window.databaseChanged=cb;}};
   db.promises={removeAttachment:async id=>{localStorage.removeItem('attachment:'+id);return{ok:true};},postAttachment:async(id,data,type)=>{const bytes=[...new Uint8Array(data)];localStorage.setItem('attachment:'+id,JSON.stringify({bytes,type}));return {ok:true};},getAttachment:async id=>{const data=JSON.parse(localStorage.getItem('attachment:'+id)||'null');return data?new Uint8Array(data.bytes):null;},getAttachmentType:async id=>JSON.parse(localStorage.getItem('attachment:'+id)||'null')};
-  window.wtools={db,dbStorage:{getItem:k=>JSON.parse(localStorage.getItem('wtools:kv:'+k)||'null'),setItem:(k,v)=>localStorage.setItem('wtools:kv:'+k,JSON.stringify(v))},onPluginEnter:cb=>window.entry=cb,onMainPush:(query,select)=>{window.pushQuery=query;window.pushSelect=select;},copyText:async()=>true};
+  window.wtools={db,dbStorage:{getItem:k=>JSON.parse(localStorage.getItem('wtools:kv:'+k)||'null'),setItem:(k,v)=>localStorage.setItem('wtools:kv:'+k,JSON.stringify(v))},onPluginEnter:cb=>window.entry=cb,onMainPush:(query,select)=>{window.pushQuery=query;window.pushSelect=select;},copyText:async()=>true,shellOpenExternal:async url=>{window.openedExternal=url;return true;}};
 });
 const page=await context.newPage(), errors=[], external=[], failed=[];
 page.setDefaultTimeout(15000);
@@ -51,6 +51,23 @@ try{
    await page.locator('#export').click();const download=page.waitForEvent('download',{timeout:45000});await page.getByRole('menuitem',{name:new RegExp(label)}).click();const d=await download;assert.ok(d.suggestedFilename().endsWith(ext));await d.saveAs('dist/markdown-qa/export'+ext);
  }
  await page.locator('#new-folder').click();await page.locator('#form-value').fill('测试文件夹');await page.getByRole('button',{name:'确定',exact:true}).click();await page.getByRole('button',{name:/测试文件夹/}).waitFor();
+ await page.evaluate(async()=>{
+   const note=current();
+   wtools.db.put({...note,title:'另一窗口更新'});
+   await window.databaseChanged({scope:'documents',operation:'put',id:note._id});
+   const link=document.createElement('a');
+   link.href='https://example.com/notes';
+   document.querySelector('#editor').append(link);
+   link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));
+ });
+ assert.equal(await page.locator('#title').inputValue(),'另一窗口更新');
+ assert.equal(await page.evaluate(()=>window.openedExternal),'https://example.com/notes');
+ await page.evaluate(async()=>{
+   const folder=rows.find(row=>row.title==='测试文件夹');
+   window.confirm=()=>true;
+   await remove(folder);
+   if(wtools.db.get(folder._id))throw Error('文件夹删除失败');
+ });
  await page.locator('#theme').click();await page.screenshot({path:'dist/markdown-qa/dark.png'});
  await page.setViewportSize({width:720,height:700});await page.screenshot({path:'dist/markdown-qa/narrow.png'});
  await page.evaluate(()=>{editor.insertValue('\n```echarts\n(()=>{window.injected=true;return {}})()\n```\n');markDirty();});

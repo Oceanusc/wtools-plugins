@@ -175,6 +175,9 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent);
 .results-actions .btn-primary { border-radius: 7px; min-height: 32px; padding: 5px 12px; }
 .results-actions .btn-outline { border-radius: 7px; min-height: 32px; padding: 5px 10px; }
 .dir-setting-actions { display: flex; align-items: center; gap: 6px; max-width: 220px; }
+.dir-setting-actions:has(#btn-pick-browser-dir:not([hidden])) { flex-wrap: wrap; justify-content: flex-end; max-width: 268px; }
+.dir-setting-actions:has(#btn-pick-browser-dir:not([hidden])) .pick-name { flex-basis: 100%; text-align: right; }
+.dir-setting-actions .btn-outline { white-space: nowrap; }
 
 /* Dialogs */
 dialog { padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; }

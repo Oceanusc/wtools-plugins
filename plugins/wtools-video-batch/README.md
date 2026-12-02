@@ -19,6 +19,8 @@
 - **音频处理**：支持无损删除音频或提取为 MP3 / AAC / WAV。
 - **帧提取**：支持设定采样间隔、输出格式（JPG/PNG）和尺寸，并打包为 ZIP 下载。
 
+在支持 WTools 文件接口的宿主中，「选择目录」打开系统对话框，授权在当前插件会话内保存结果。宿主每次最多写入 16 MiB。WebView 支持时，可在设置中用「选择大文件目录」保存更大的视频或 ZIP。目录写入失败时，对应文件会转为下载。
+
 ## 离线依赖
 
 包内包含 `@ffmpeg/core` 0.12.10、`@ffmpeg/ffmpeg` 0.12.15 与 `jszip` 3.10.1，许可证见 `THIRD-PARTY-LICENSES.txt`。可使用 `python scripts/video-batch/download_vendor.py` 重新下载。

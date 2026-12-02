@@ -7,6 +7,7 @@ const cdn = new URL('./vendor/vditor', location.href).href;
 let rows = [], selected = null, folderContext = null, editor, ready = false, loading = false;
 let mode = 'wysiwyg', theme = 'light', dirty = false, saveTimer, toastTimer, loadToken = 0;
 let editorGeneration = 0, dragged, busyExport = false;
+let refreshPending = false;
 const expanded = new Set(), imageData = new Map();
 const current = () => rows.find(row => row._id === selected);
 function toast(message) {
@@ -19,6 +20,22 @@ function put(row) {
   const result = api.db.put(row);
   if (!result?.ok) throw new Error(result?.message || '数据库写入失败');
   row._rev = result.rev;
+}
+function removeDocument(row) {
+  const result = api.db.remove(row._id, row._rev);
+  if (!result?.ok) throw new Error(result?.message || '数据库删除失败');
+}
+function refreshDocuments() {
+  if (dirty) return;
+  if (loading) { refreshPending = true; return; }
+  refreshPending = false;
+  try {
+    const previous = current();
+    rows = api.db.allDocs(PREFIX);
+    if (folderContext && !rows.some(row => row._id === folderContext)) folderContext = null;
+    renderTree();
+    if (previous && current()?._rev !== previous._rev) return select(selected);
+  } catch(error) { toast('无法刷新笔记：'+error.message); }
 }
 function canonical(md) {
   for (const [id, data] of imageData) md = md.split(data).join(assetPrefix + id);
@@ -121,7 +138,7 @@ async function select(id) {
     $('editor').hidden = false; $('empty').hidden = true;
     editor.setValue(value, true); dirty = false; status('已保存'); updateWords(); renderTree();
   } catch(error) { fail(error); }
-  finally {loading = false; editor?.enable();}
+  finally {loading = false; editor?.enable(); if(refreshPending) void refreshDocuments();}
 }
 function ask(heading, label, value = '') {
   return new Promise(resolve => {
@@ -163,11 +180,20 @@ async function remove(row) {
   if(!confirm(`删除「${row.title}」${ids.size>1?`及其中 ${ids.size-1} 项内容`:''}？此操作无法撤销。`))return;
   const removedImages=new Set(rows.filter(r=>ids.has(r._id)).flatMap(r=>r.body.match(/wtools-image:[a-zA-Z0-9-]+/g)||[]));
   try{
-    for(const id of [...ids].reverse()){const result=api.db.remove(id);if(!result?.ok)throw new Error('删除失败');rows=rows.filter(r=>r._id!==id);}
+    for(const id of [...ids].reverse()){
+      removeDocument(rows.find(r=>r._id===id));
+      rows=rows.filter(r=>r._id!==id);
+    }
     if(ids.has(selected))await select(rows.find(r=>r.kind==='note')?._id);
     if(ids.has(folderContext))folderContext=null;renderTree();
-    for(const ref of removedImages){if(rows.some(r=>r.body.includes(ref)))continue;const id=ref.slice(assetPrefix.length);await api.db.promises.removeAttachment(id);api.db.remove('markdown-image:'+id);imageData.delete(id);}
-  }catch(error){fail(error);}
+    for(const ref of removedImages){
+      if(rows.some(r=>r.body.includes(ref)))continue;
+      const id=ref.slice(assetPrefix.length),meta=api.db.get('markdown-image:'+id);
+      await api.db.promises.removeAttachment(id);
+      if(meta)removeDocument(meta);
+      imageData.delete(id);
+    }
+  }catch(error){if(ids.has(selected)&&!current())await select();renderTree();fail(error);}
 }
 async function cleanupImages(){
   if(!save())return;
@@ -175,7 +201,7 @@ async function cleanupImages(){
   let count=0;
   for(const meta of api.db.allDocs('markdown-image:')){
     if(rows.some(row=>row.body.includes(assetPrefix+meta.attachmentId)))continue;
-    await api.db.promises.removeAttachment(meta.attachmentId);api.db.remove(meta._id);imageData.delete(meta.attachmentId);count++;
+    await api.db.promises.removeAttachment(meta.attachmentId);removeDocument(meta);imageData.delete(meta.attachmentId);count++;
   }
   toast(`已清理 ${count} 张未引用图片`);
 }
@@ -260,7 +286,7 @@ async function buildEditor(value='') {
     });
   });
 }
-async function setMode(next) {if(!ready||loading||!save())return;const value=editor.getValue();mode=next;await buildEditor(value);}
+async function setMode(next) {if(!ready||loading||!save())return;const value=editor.getValue();mode=next;await buildEditor(value);if(refreshPending)await refreshDocuments();}
 async function setTheme(next){try{api.dbStorage.setItem('markdown-theme',next);theme=next;document.documentElement.dataset.theme=theme;editor?.setTheme(theme==='dark'?'dark':'classic',theme,theme==='dark'?'native':'github',cdn+'/dist/css/content-theme');}catch(error){toast('主题设置未保存：'+error.message);}}
 function bind() {
   $('title').oninput=markDirty;$('search').oninput=renderTree;
@@ -305,10 +331,20 @@ function bind() {
       if(!visible.length)return;e.preventDefault();const index=visible.findIndex(b=>b.dataset.id===selected),delta=e.key==='ArrowUp'||e.shiftKey?-1:1,next=visible[(index+delta+visible.length)%visible.length];select(next.dataset.id).then(()=>{$('tree').querySelector(`[data-id="${next.dataset.id}"]`)?.focus();});
     }
   });
-  $('editor').addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault();if(e.ctrlKey||e.metaKey)toast('当前宿主未开放外部链接启动接口。请右击复制链接。');}},true);
+  $('editor').addEventListener('click',async e=>{
+    const link=e.target.closest('a');
+    if(!link)return;
+    e.preventDefault();
+    if(!e.ctrlKey&&!e.metaKey)return;
+    try{
+      const url=new URL(link.getAttribute('href'));
+      if(!['https:','http:'].includes(url.protocol)||url.username||url.password)throw new Error();
+      if(!api.shellOpenExternal)throw new Error('此版本的 WTools 不支持打开网页，请右击复制链接');
+      if(!await api.shellOpenExternal(url.href))throw new Error();
+    }catch(error){toast(error.message||'无法打开网页，请右击复制链接');}
+  },true);
   $('editor').addEventListener('contextmenu',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();popup([['复制链接地址',async()=>{if(!await api.copyText(a.getAttribute('href')||''))throw new Error('链接复制失败');toast('已复制链接地址');}]],e.clientX,e.clientY);});
   window.addEventListener('beforeunload',e=>{if(!save()){e.preventDefault();e.returnValue='笔记尚未保存';}});
-  window.addEventListener('storage',()=>{if(!dirty&&!loading){rows=api.db.allDocs(PREFIX);renderTree();if(current())select(selected);}});
 }
 async function init(){
   if(!api?.db || !api?.dbStorage){status('需要 WTools 宿主',true);$('storage-label').textContent='请在 WTools 中注册或安装此插件';document.querySelectorAll('button,input').forEach(el=>el.disabled=true);return;}
@@ -319,6 +355,13 @@ async function init(){
       if(!rows.length){put(row);rows.push(row);}api.dbStorage.setItem('markdown-initialized',true);
     }
     bind();await buildEditor();renderTree();await select(rows.find(r=>r.kind==='note')?._id);
+    if(api.db.onChanged){
+      api.db.onChanged(change=>{
+        if(change.scope==='all'||(change.scope==='documents'&&(!change.id||change.id.startsWith(PREFIX))))return refreshDocuments();
+      });
+    }else{
+      window.addEventListener('storage',()=>refreshDocuments());
+    }
     api.onPluginEnter(entry=>{if(entry.option?.id)select(entry.option.id);});
     api.onMainPush(({payload})=>{
       const q=String(payload||'').replace(/^(Markdown 笔记|笔记)\s*/i,'').trim().toLocaleLowerCase();

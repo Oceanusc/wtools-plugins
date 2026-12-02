@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  window.ColorAssistantMedia = function ({ $, element, button, notice, copyText, swatch, savePalette, saveFavorite }) {
+  window.ColorAssistantMedia = function ({ $, api, element, button, notice, copyText, swatch, savePalette, saveFavorite }) {
+    const hostImageClipboard = api?.hasCapability?.("clipboard.image");
     const C = window.ColorMath;
     const imagePanel = $("image-palette");
     const drop = $("image-drop");
@@ -133,6 +134,13 @@
     $("paste-image").addEventListener("click", async () => {
       const attempt = loadAttempt;
       try {
+        if (hostImageClipboard) {
+          const image = await api.getClipboardImage();
+          if (attempt !== loadAttempt) return;
+          if (image) loadImage(image, "剪贴板图片");
+          else notice("剪贴板中没有图片");
+          return;
+        }
         const items = await navigator.clipboard.read();
         for (const item of items) {
           const type = item.types.find(value => value.startsWith("image/"));
@@ -143,8 +151,10 @@
           }
         }
         if (attempt === loadAttempt) notice("剪贴板中没有图片");
-      } catch {
-        if (attempt === loadAttempt) notice("无法读取剪贴板，请按 Ctrl+V 粘贴");
+      } catch (error) {
+        if (attempt === loadAttempt) {
+          notice(hostImageClipboard ? (error.message || "无法读取剪贴板") : "无法读取剪贴板，请按 Ctrl+V 粘贴");
+        }
       }
     });
     $("image-count").addEventListener("change", extractColors);
@@ -275,15 +285,16 @@
       const size = exportDimensions();
       if (!size) return;
       try {
-        if (!navigator.clipboard?.write || typeof ClipboardItem !== "function") throw new Error();
-        const png = gradientPng(size);
-        await Promise.all([
-          navigator.clipboard.write([new ClipboardItem({ "image/png": png })]),
-          png
-        ]);
+        if (hostImageClipboard) {
+          if (!await api.copyImage(await gradientPng(size))) throw new Error("图片复制失败");
+        } else {
+          if (!navigator.clipboard?.write || typeof ClipboardItem !== "function") throw new Error();
+          const png = gradientPng(size);
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+        }
         notice("已复制渐变图片");
-      } catch {
-        notice("无法复制图片，可使用「下载 PNG」");
+      } catch (error) {
+        notice(hostImageClipboard && error.message ? error.message : "无法复制图片，可使用「下载 PNG」");
       }
     });
 

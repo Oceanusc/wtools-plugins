@@ -376,13 +376,16 @@
       if (wheel.hasPointerCapture(event.pointerId)) pick(event);
     });
     $("native-color").addEventListener("input", event => updateColor(event.target.value));
-    $("eyedropper").hidden = typeof window.EyeDropper !== "function";
+    const hostColorPicker = api?.hasCapability?.("screen.color");
+    $("eyedropper").hidden = !hostColorPicker && typeof window.EyeDropper !== "function";
     $("eyedropper").addEventListener("click", async () => {
       try {
-        const { sRGBHex } = await new window.EyeDropper().open();
-        updateColor(sRGBHex.toLowerCase());
+        const hex = hostColorPicker
+          ? (await api.screenColorPick())?.hex
+          : (await new window.EyeDropper().open()).sRGBHex;
+        if (hex) updateColor(hex.toLowerCase());
       } catch (error) {
-        if (error.name !== "AbortError") notice("当前窗口无法启用屏幕取色");
+        if (error.name !== "AbortError") notice(error.message || "当前窗口无法启用屏幕取色");
       }
     });
     $("reference-color").addEventListener("change", event => {
@@ -470,7 +473,7 @@
   }
 
   const media = window.ColorAssistantMedia({
-    $, element, button, notice, copyText, swatch, savePalette, saveFavorite
+    $, api, element, button, notice, copyText, swatch, savePalette, saveFavorite
   });
 
   function renderGradients() {

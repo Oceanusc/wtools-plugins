@@ -2,7 +2,7 @@
   "name": "wtools-mind-map",
   "title": "思绪思维导图",
   "description": "离线思维导图，支持文件管理、多种结构与主题、富文本与公式、大纲编辑、导入导出和 AI 生成。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "WTools",
   "main": "index.html",
   "logo": "logo.svg",

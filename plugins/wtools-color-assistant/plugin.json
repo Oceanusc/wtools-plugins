@@ -2,7 +2,7 @@
   "name": "wtools-color-assistant",
   "title": "颜色助手",
   "description": "集颜色拾取、多格式转换与多色对比、图片色卡提取、UI 色卡（Flat UI / Fluent Design / Open Color / Ant Design / Material Design）、中国传统色 384（故宫二十四节气）与日本传统色 465、渐变色生成与导出及颜色收藏于一体的全能色彩工具。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "WTools",
   "main": "index.html",
   "logo": "logo.svg",
