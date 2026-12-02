@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>加解密助手</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/crypto-js.js" defer></script>
+  <script src="crypto-tools.js" defer></script>
+  <script src="index.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><img src="logo.svg" width="24" height="24" alt=""><h1>加解密助手</h1><span class="local-badge">本地离线</span></div>
+    <button id="theme" type="button" class="text-button">主题：跟随系统</button>
+  </header>
+  <main class="workspace">
+    <div class="toolbar">
+      <label class="algorithm-field" for="algorithm"><span class="sr-only">加解密算法</span><select id="algorithm">
+        <option value="password">AES 密码 · GCM</option>
+        <option value="aes">AES · 原始密钥</option>
+        <option value="des">DES · 兼容模式</option>
+        <option value="tripledes">3DES · 兼容模式</option>
+        <option value="rsa">RSA · OAEP</option>
+      </select></label>
+      <div class="direction" role="group" aria-label="处理方向">
+        <button type="button" data-direction="encrypt" aria-pressed="true">加密</button>
+        <button type="button" data-direction="decrypt" aria-pressed="false">解密</button>
+      </div>
+      <button id="clear" type="button" class="text-button">清空全部</button>
+    </div>
+
+    <details id="settings" class="settings" open>
+      <summary>密钥与参数 <span id="parameter-summary">AES-256-GCM</span></summary>
+      <div class="settings-body">
+        <div id="password-settings">
+          <label for="password">加密密码</label>
+          <div class="field-row">
+            <input id="password" type="password" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="输入密码，解密时使用相同密码" aria-describedby="password-hint">
+            <button id="toggle-password" type="button" aria-pressed="false">显示</button>
+            <button id="generate-password" type="button">随机密码</button>
+          </div>
+          <p id="password-hint" class="hint">AES-256-GCM · PBKDF2-SHA256 · 每次加密自动生成盐值和 IV，解密需保留完整密文包。</p>
+        </div>
+
+        <div id="block-settings" hidden>
+          <div class="option-grid">
+            <label for="mode">分组模式<select id="mode"><option value="CBC">CBC</option><option value="ECB">ECB</option></select></label>
+            <label for="padding">填充方式<select id="padding"><option value="pkcs7">PKCS#7</option><option value="none">无填充</option></select></label>
+            <label for="key-format">密钥 / IV 格式<select id="key-format"><option value="hex">Hex</option><option value="base64">Base64</option><option value="utf8">UTF-8 文本</option></select></label>
+          </div>
+          <label for="key">密钥 <span id="key-size" class="hint">16 / 24 / 32 字节</span></label>
+          <div class="field-row"><input id="key" type="password" maxlength="4096" autocomplete="off" spellcheck="false" aria-describedby="block-hint"><button id="toggle-key" type="button" aria-pressed="false">显示</button><button id="generate-key" type="button">随机密钥</button></div>
+          <div id="iv-field">
+            <label for="iv">初始化向量 IV <span id="iv-size" class="hint">16 字节</span></label>
+            <div class="field-row"><input id="iv" type="text" maxlength="4096" autocomplete="off" spellcheck="false" aria-describedby="block-hint"><button id="generate-iv" type="button">随机 IV</button></div>
+          </div>
+          <p id="block-hint" class="hint">输入原始密钥，不使用密码派生；密文不包含 IV，请单独保留。</p>
+        </div>
+
+        <div id="rsa-settings" hidden>
+          <div class="rsa-toolbar"><label for="rsa-bits">生成位数<select id="rsa-bits"><option value="2048">2048 位</option><option value="3072">3072 位</option><option value="4096">4096 位</option></select></label><button id="generate-rsa" type="button">生成密钥对</button><span class="hint">生成会替换下方公私钥</span></div>
+          <div class="key-grid">
+            <div><div class="section-heading"><label for="public-key">公钥 · SPKI</label><button id="copy-public" type="button" class="text-button" disabled>复制公钥</button></div><textarea id="public-key" rows="3" maxlength="16384" autocomplete="off" spellcheck="false" placeholder="-----BEGIN PUBLIC KEY-----"></textarea></div>
+            <div><div class="section-heading"><label for="private-key">私钥 · PKCS#8</label><button id="copy-private" type="button" class="text-button" disabled>复制私钥</button></div><textarea id="private-key" rows="3" maxlength="16384" autocomplete="off" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></div>
+          </div>
+          <p class="hint">RSA-OAEP / SHA-256。公钥加密、私钥解密；2048 位密钥最多加密 190 字节，私钥请自行妥善保存。</p>
+        </div>
+      </div>
+    </details>
+
+    <p id="compatibility-hint" class="compatibility-hint" hidden></p>
+    <div id="format-field" class="format-field" hidden><label for="output-format">密文格式</label><select id="output-format"><option value="base64">Base64</option><option value="hex">Hex</option></select><span class="hint">加密输出 / 解密输入</span></div>
+
+    <div class="editors">
+      <section class="editor" aria-labelledby="input-label">
+        <div class="section-heading"><label id="input-label" for="input">明文输入</label><span id="input-count" class="hint">0 字节</span></div>
+        <textarea id="input" spellcheck="false" autocomplete="off" maxlength="1572864" placeholder="输入需要加密的 UTF-8 文本，也支持中文和 Emoji" aria-describedby="status"></textarea>
+      </section>
+      <section class="editor" aria-labelledby="output-label">
+        <div class="section-heading"><label id="output-label" for="output">密文结果</label><button id="copy-result" type="button" class="text-button" disabled>复制结果</button></div>
+        <textarea id="output" spellcheck="false" readonly placeholder="处理结果将显示在这里"></textarea>
+      </section>
+    </div>
+
+    <div class="action-bar"><button id="run" type="button" class="primary">加密</button><button id="reuse" type="button" disabled>结果带回输入</button><span class="hint shortcut">Ctrl / ⌘ + Enter</span></div>
+    <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <footer><span>仅保存主题偏好，退出插件时清空输入与密钥</span><details class="help"><summary>使用说明</summary><div>
+      <p>AES 密码模式：设置密码并加密，保存完整 JSON 密文包；解密时粘贴密文包并输入同一密码。</p>
+      <p>AES / DES / 3DES：密钥、IV 的字节长度必须匹配。UTF-8 按字节计数；随机生成会切换为 Hex。CBC 每次加密应使用新的随机 IV。</p>
+      <p>兼容模式的 PKCS#7 对 DES 也等同于 PKCS#5。无填充时，明文字节数必须是分组大小的整数倍。Base64 使用标准字母表及末尾补位。</p>
+      <p>RSA 使用 OAEP SHA-256（MGF1 同为 SHA-256，空 label），只支持 SPKI 公钥、未加密的 PKCS#8 私钥，不支持 PKCS#1 或分段加密。长文本请使用 AES。</p>
+      <p>单次最多处理 512 KiB UTF-8 文本。复制密码、明文或私钥后，系统剪贴板可能保留副本。</p>
+    </div></details></footer>
+  </main>
+</body>
+</html>

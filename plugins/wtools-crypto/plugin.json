@@ -1,0 +1,43 @@
+{
+  "name": "wtools-crypto",
+  "title": "加解密助手",
+  "description": "离线 AES 密码加解密、AES / DES / 3DES 兼容加解密与 RSA-OAEP 公私钥工具，支持 CBC / ECB、Base64 / Hex、随机密钥与 PEM 密钥生成。",
+  "version": "1.0.0",
+  "author": "WTools",
+  "main": "index.html",
+  "logo": "logo.svg",
+  "platform": ["win32"],
+  "pluginSetting": {
+    "width": 860,
+    "height": 640,
+    "minWidth": 410,
+    "minHeight": 300
+  },
+  "features": [
+    {
+      "code": "password",
+      "explain": "AES-256-GCM 密码加解密",
+      "cmds": ["加解密助手", "加解密", "加密", "解密", "AES 密码", "AES-GCM", "crypto", "jjm"]
+    },
+    {
+      "code": "aes",
+      "explain": "AES 原始密钥加解密（CBC / ECB）",
+      "cmds": ["AES", "AES 加密", "AES 解密"]
+    },
+    {
+      "code": "des",
+      "explain": "DES 兼容加解密（CBC / ECB）",
+      "cmds": ["DES", "DES 加密", "DES 解密"]
+    },
+    {
+      "code": "tripledes",
+      "explain": "3DES 兼容加解密（CBC / ECB）",
+      "cmds": ["3DES", "TripleDES", "3DES 加密", "3DES 解密"]
+    },
+    {
+      "code": "rsa",
+      "explain": "RSA-OAEP SHA-256 公私钥加解密与 PEM 密钥生成",
+      "cmds": ["RSA", "RSA 加密", "RSA 解密", "RSA 密钥"]
+    }
+  ]
+}
