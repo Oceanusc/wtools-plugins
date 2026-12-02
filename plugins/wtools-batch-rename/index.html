@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>批量重命名</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="engine.js" defer></script>
+  <script src="index.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="logo.png" alt="" width="36" height="36"><h1>批量重命名</h1></div>
+    <div class="actions">
+      <button id="clipboard" type="button" class="quiet" title="导入剪贴板文件">从剪贴板添加</button>
+      <button id="pick-directory" type="button">添加文件夹</button>
+      <button id="pick-files" type="button" class="accent-soft">＋ 添加文件</button>
+    </div>
+  </header>
+  <main>
+    <nav class="modes" aria-label="重命名方式">
+      <button data-mode="replace" type="button">查找替换</button>
+      <button data-mode="insert" type="button">插入内容</button>
+      <button data-mode="number" type="button">自动编号</button>
+      <button data-mode="manual" type="button">手动编辑</button>
+      <button data-mode="smart" type="button">智能重命名</button>
+    </nav>
+    <div class="workspace">
+      <aside id="settings" class="settings" aria-label="规则设置">
+        <section id="panel-replace">
+          <h2>替换规则</h2>
+          <div id="rules"></div>
+          <button id="add-rule" type="button" class="full">＋ 添加替换规则</button>
+          <label class="check"><input id="include-extension" type="checkbox">包含文件扩展名</label>
+        </section>
+        <section id="panel-insert" hidden>
+          <h2>插入内容</h2>
+          <label>插入文本 <textarea id="insert-text" rows="3" placeholder="例如 {date}_"></textarea></label>
+          <label>插入位置 <select id="insert-position">
+            <option value="start">主文件名前</option><option value="end">主文件名后</option><option value="index">指定位置</option>
+          </select></label>
+          <label id="insert-index-field" hidden>第几个字符之后 <input id="insert-index" type="number" min="0" step="1" value="0"></label>
+          <p class="hint">点击插入变量</p>
+          <div id="tokens" class="tokens">
+            <button data-token="{name}" type="button">原名</button><button data-token="{ext}" type="button">扩展名</button>
+            <button data-token="{index}" type="button">序号</button><button data-token="{date}" type="button">修改日期</button>
+            <button data-token="{created}" type="button">创建日期</button>
+          </div>
+        </section>
+        <section id="panel-number" hidden>
+          <h2>编号规则</h2>
+          <label>前缀 <input id="prefix" placeholder="例如 截图_"></label>
+          <label>后缀 <input id="suffix"></label>
+          <label>序号类型 <select id="sequence-type">
+            <option value="decimal">数字</option><option value="upper">大写字母</option><option value="lower">小写字母</option>
+          </select></label>
+          <div class="fields">
+            <label>起始序号 <input id="sequence-start" type="number" step="1" value="1"></label>
+            <label>步长 <input id="sequence-step" type="number" step="1" value="1"></label>
+          </div>
+          <label id="sequence-width-field">补零位数 <input id="sequence-width" type="number" min="0" max="32" step="1" value="3"></label>
+        </section>
+        <section id="panel-manual" hidden>
+          <h2>编辑名称</h2>
+          <p class="hint">直接编辑预览列。将多行文本或 Excel 的单列粘贴到任意一行，可从该行起依次填入。</p>
+          <button id="reset-manual" type="button" class="full">恢复原名称</button>
+        </section>
+        <section id="panel-smart" hidden>
+          <h2>智能重命名</h2>
+          <label>命名要求 <textarea id="prompt" rows="5" placeholder="例如 把中文文件名翻译成英文，并按修改日期添加三位序号"></textarea></label>
+          <label>模型 <select id="model"><option value="">uTools 默认模型</option></select></label>
+          <p class="hint">生成时会发送命名要求、文件名及创建／修改时间与大小到 AI 服务。</p>
+          <button id="generate" type="button" class="accent-soft full">生成预览</button>
+          <button id="edit-suggestions" type="button" class="full" hidden>在手动编辑中调整</button>
+        </section>
+      </aside>
+      <section id="preview" class="preview" aria-labelledby="preview-title">
+        <div class="preview-bar">
+          <h2 id="preview-title">重命名预览</h2>
+          <label class="sort">排序 <select id="sort">
+            <option value="input">添加顺序</option><option value="name">名称升序</option><option value="name-desc">名称降序</option>
+            <option value="modified">修改时间升序</option><option value="modified-desc">修改时间降序</option>
+          </select></label>
+        </div>
+        <div class="columns"><span>原名称</span><span>新名称</span><span></span></div>
+        <div id="list" class="list"></div>
+        <div id="empty" class="empty">
+          <div class="empty-mark" aria-hidden="true">Aa</div>
+          <strong>把文件或文件夹拖到这里</strong>
+          <button id="empty-pick" type="button" class="accent-soft">浏览文件</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <footer>
+    <div class="count" id="count"></div>
+    <div class="actions">
+      <button id="clear" class="quiet" type="button">清空列表</button>
+      <button id="undo" type="button" disabled>撤销上次</button>
+      <button id="apply" type="button" class="primary" disabled>执行重命名</button>
+    </div>
+  </footer>
+  <dialog id="confirm">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-detail"></p>
+      <div class="actions">
+        <button type="submit" value="cancel" autofocus>取消</button>
+        <button id="confirm-action" type="submit" value="confirm" class="primary">确认</button>
+      </div>
+    </form>
+  </dialog>
+  <template id="rule-template">
+    <fieldset class="rule">
+      <legend></legend>
+      <label>查找 <input class="find" placeholder="输入要查找的内容"></label>
+      <label>替换为 <input class="replacement" placeholder="留空可删除匹配项"></label>
+      <div class="rule-actions">
+        <label class="check"><input class="regex" type="checkbox">正则</label>
+        <label class="check"><input class="ignore-case" type="checkbox">忽略大小写</label>
+        <button class="remove-rule quiet" type="button">移除</button>
+      </div>
+    </fieldset>
+  </template>
+</body>
+</html>
