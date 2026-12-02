@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>截图工具</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="index.js"></script>
+</head>
+<body>
+  <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-capture" viewBox="0 0 24 24"><path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M8 8h8v8H8z"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4ZM20 2v4m-2-2h4"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 6h18v4H3zM5 10v11h14V10M9 15h6M8 3h8"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3h1Zm3 0v7h10V3M7 21v-7h10v7"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="m15 3 6 6-4 1-4 4v4l-7-7h4l4-4 1-4ZM3 21l6-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12V5a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-5a2 2 0 0 1 4 0v8c0 5-3 8-7 8-3 0-5-2-7-5l-3-5a2 2 0 0 1 3-2l2 2Z"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/></symbol>
+    <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m4 20 16-16M8 4h12v12"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16l-1 5Zm11-15 4 4"/></symbol>
+    <symbol id="i-mosaic" viewBox="0 0 24 24"><path d="M3 3h6v6H3zM15 3h6v6h-6zM9 9h6v6H9zM3 15h6v6H3zM15 15h6v6h-6z"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V4h16v3M12 4v16m-4 0h8"/></symbol>
+    <symbol id="i-number" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 9 2-2v10m-2 0h4"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h10a7 7 0 0 1 0 14" transform="translate(0 -2)"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 2 6 6-6 6m6-6H11a7 7 0 0 0 0 14"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16M18 6l4-4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 7h.01M17 7h.01M12 12h.01M7 17h.01M17 17h.01" stroke-width="3.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-7 5 8"/></symbol>
+  </defs></svg>
+
+  <header class="app-header">
+    <div class="brand"><img src="logo.svg" width="32" height="32" alt=""><div><strong>截图工具</strong><span>让每一张截图，都好看一点。</span></div></div>
+    <div class="header-actions"><button id="import"><svg><use href="#i-import"/></svg><span>导入图片</span></button><button id="capture" class="primary"><svg><use href="#i-capture"/></svg>开始截图</button></div>
+  </header>
+  <div class="app-layout">
+    <nav class="navigation" aria-label="主导航">
+      <button data-page="editor" aria-current="page"><svg><use href="#i-capture"/></svg><span>截图编辑</span></button>
+      <button data-page="beauty"><svg><use href="#i-sparkles"/></svg><span>截图美化</span></button>
+      <button data-page="library"><svg><use href="#i-box"/></svg><span>图片盒子</span></button>
+      <div class="nav-spacer"></div>
+      <button data-page="settings"><svg><use href="#i-settings"/></svg><span>偏好设置</span></button>
+      <span class="local-label">本机处理 · 无需联网</span>
+    </nav>
+    <main>
+      <section id="workspace" class="workspace">
+        <div class="workspace-header"><div><h1 id="workspace-title">截图编辑</h1><p id="image-info">从一张截图开始</p></div><div class="compact-actions"><button id="paste"><svg><use href="#i-copy"/></svg>粘贴</button><button id="delayed" title="按偏好设置延时截图"><svg><use href="#i-clock"/></svg><span>延时截图</span></button></div></div>
+        <div class="editing-layout">
+          <div id="stage" class="stage">
+            <div id="empty" class="empty-state">
+              <div class="empty-illustration" aria-hidden="true"><div class="mini-shot"><svg><use href="#i-image"/></svg></div><span class="illustration-spark">✦</span></div>
+              <h2>好看的截图，从这里开始</h2><p>框选屏幕、拖入图片，或直接粘贴。</p>
+              <button id="empty-capture" class="primary"><svg><use href="#i-capture"/></svg>截取一张</button>
+              <span class="shortcut-hint"><kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴图片</span>
+              <button id="try-demo" class="text-button">先用示例玩一下 →</button>
+            </div>
+            <canvas id="editor-canvas" hidden aria-label="截图编辑画布，选择工具后拖动进行标注"></canvas>
+            <div id="zoom-controls" class="zoom-controls" hidden><button id="zoom-out" aria-label="缩小">−</button><button id="zoom-fit" title="适应窗口">适应</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="放大">+</button></div>
+          </div>
+          <aside id="beauty-panel" class="beauty-panel" hidden aria-label="截图美化设置">
+            <div class="panel-title"><h2>给截图换个心情</h2><button id="shuffle" class="icon-button" title="随机搭配" aria-label="随机美化搭配"><svg><use href="#i-dice"/></svg></button></div>
+            <label class="check-label"><input id="beauty-enabled" type="checkbox"> 启用美化效果</label>
+            <label class="field-label" for="background-type">背景</label><select id="background-type"><option value="gradient">渐变色</option><option value="solid">纯色</option><option value="none">透明</option></select>
+            <div id="presets" class="presets" role="group" aria-label="渐变背景预设"></div>
+            <div id="background-colors" class="color-pair"><label>起始色 <input id="bg-start" type="color" value="#ffd6b5"></label><label id="end-color-label">结束色 <input id="bg-end" type="color" value="#f4a3b9"></label></div>
+            <label class="slider-label" for="padding">留白 <output id="padding-value">48 px</output></label><input id="padding" type="range" min="0" max="160" step="4" value="48">
+            <label class="slider-label" for="radius">圆角 <output id="radius-value">16 px</output></label><input id="radius" type="range" min="0" max="64" value="16">
+            <label class="slider-label" for="shadow">阴影 <output id="shadow-value">32</output></label><input id="shadow" type="range" min="0" max="80" value="32">
+            <label class="check-label"><input id="window-frame" type="checkbox"> 添加窗口装饰</label>
+            <button id="reset-beauty">恢复默认</button><p class="panel-note">导出包含全部标注与美化效果。原图始终保留在当前编辑中。</p>
+          </aside>
+        </div>
+        <div id="edit-tools" class="edit-tools" hidden>
+          <div id="tool-buttons" class="tool-buttons" role="toolbar" aria-label="标注工具"></div>
+          <span class="divider"></span><label class="annotation-color" title="标注颜色"><input id="stroke-color" type="color" value="#f15c5c" aria-label="标注颜色"></label><label class="stroke-label">粗细 <input id="stroke-width" type="range" min="2" max="24" value="4" aria-label="标注粗细"></label>
+          <span class="divider"></span><button id="undo" class="icon-button" title="撤销 Ctrl+Z" aria-label="撤销"><svg><use href="#i-undo"/></svg></button><button id="redo" class="icon-button" title="重做 Ctrl+Shift+Z" aria-label="重做"><svg><use href="#i-redo"/></svg></button>
+        </div>
+        <footer class="export-bar"><span id="tool-hint">小巧一点，顺手一点，好玩一点。</span><div class="export-actions"><button id="pin" disabled><svg><use href="#i-pin"/></svg>贴图</button><button id="keep" disabled><svg><use href="#i-box"/></svg>存入盒子</button><button id="copy" disabled><svg><use href="#i-copy"/></svg>复制</button><button id="save" class="primary" disabled><svg><use href="#i-save"/></svg>保存 PNG</button></div></footer>
+      </section>
+      <section id="library-page" class="content-page" hidden><div class="page-heading"><div><h1>图片盒子</h1><p>留住灵感，也留住刚刚那一张。</p></div><span id="library-count" class="count-badge">0 张</span></div><div id="library-list" class="library-grid"></div><p id="library-empty" class="page-empty">还没有收藏的截图。在编辑器点击「存入盒子」即可保存到本机。</p></section>
+      <section id="settings-page" class="content-page" hidden><div class="page-heading"><div><h1>偏好设置</h1><p>把顺手的习惯留下来。</p></div></div>
+        <div class="settings-section"><h2>截图</h2><label class="setting-row"><span><strong>延时截图</strong><small>点击延时截图时，先隐藏窗口再等待</small></span><select id="delay-setting"><option value="1000">1 秒</option><option value="2000">2 秒</option><option value="3000">3 秒</option><option value="5000">5 秒</option></select></label><label class="setting-row"><span><strong>默认标注工具</strong><small>截图完成后自动选择</small></span><select id="default-tool"><option value="move">查看 / 拖动</option><option value="arrow">箭头</option><option value="rect">矩形</option><option value="pen">画笔</option><option value="mosaic">马赛克</option></select></label></div>
+        <div class="settings-section"><h2>外观与行为</h2><label class="setting-row"><span><strong>主题</strong><small>截图层保持清晰，编辑器随你切换</small></span><select id="theme-setting"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label><label class="setting-row"><span><strong>截图后自动美化</strong><small>使用上次保存的背景、圆角与阴影</small></span><input id="auto-beauty" type="checkbox" role="switch"></label><label class="setting-row"><span><strong>双击贴图关闭</strong><small>也可按 Esc 或点击贴图上的关闭按钮</small></span><input id="double-close" type="checkbox" role="switch" checked></label></div>
+        <div class="settings-section"><h2>快捷键</h2><div class="shortcut-grid"><span>导入图片</span><kbd>Ctrl + O</kbd><span>粘贴 / 复制图片</span><kbd>Ctrl + V / C</kbd><span>保存 PNG</span><kbd>Ctrl + S</kbd><span>撤销 / 重做</span><kbd>Ctrl + Z / Shift + Z</kbd><span>截图中确认 / 取消</span><kbd>Enter / Esc</kbd><span>贴图缩放</span><kbd>Ctrl + 滚轮</kbd></div><p class="panel-note">可在 WTools 的快捷键设置中，为「截图」或「延时截图」指令绑定全局快捷键。</p></div>
+        <div id="native-status" class="native-status" role="status">正在连接宿主截图能力…</div>
+      </section>
+    </main>
+  </div>
+  <div id="capture-layer" class="capture-layer" hidden><canvas id="capture-canvas" aria-label="拖动鼠标框选截图区域"></canvas><div id="capture-size" class="capture-size" hidden></div><div id="capture-tip" class="capture-tip">拖动框选 · Enter 确认 · 右键或 Esc 取消</div><div id="capture-actions" class="capture-actions" hidden><button id="capture-reselect">重新框选</button><button id="capture-cancel" class="icon-button" aria-label="取消截图"><svg><use href="#i-close"/></svg></button><button id="capture-confirm" class="primary"><svg><use href="#i-check"/></svg>使用截图</button></div></div>
+  <div id="pin-layer" class="pin-layer" hidden><img id="pin-image" alt="置顶截图" draggable="false"><div class="pin-actions"><span>拖动移动 · Ctrl + 滚轮缩放</span><button id="pin-close" class="icon-button" aria-label="关闭贴图"><svg><use href="#i-close"/></svg></button></div></div>
+  <dialog id="text-dialog"><form method="dialog"><h2>添加文字</h2><label for="annotation-text">文字内容</label><textarea id="annotation-text" rows="3" maxlength="500" placeholder="在这里写下标注…"></textarea><div class="dialog-actions"><button value="cancel">取消</button><button value="confirm" class="primary">添加</button></div></form></dialog>
+  <dialog id="replace-dialog"><form method="dialog"><h2>打开另一张图片？</h2><p>当前编辑尚未复制、导出或存入盒子。</p><div class="dialog-actions"><button value="cancel">继续编辑</button><button value="confirm" class="primary">打开新图片</button></div></form></dialog>
+  <dialog id="remove-dialog"><form method="dialog"><h2>从图片盒子移除？</h2><p>这只会移除盒子里的本机副本。</p><div class="dialog-actions"><button value="cancel">保留</button><button value="confirm" class="primary">移除</button></div></form></dialog>
+  <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

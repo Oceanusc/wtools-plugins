@@ -1,0 +1,17 @@
+{
+  "name": "wtools-screenshot",
+  "title": "截图工具",
+  "description": "轻巧好玩的截图与美化工具：多屏框选、延时截图、画笔、箭头、文字、序号、马赛克、裁剪、渐变背景、圆角阴影、置顶贴图与本地图片盒子。",
+  "version": "1.0.0",
+  "author": "WTools",
+  "main": "index.html",
+  "logo": "logo.svg",
+  "platform": ["win32"],
+  "pluginSetting": { "width": 1060, "height": 720, "minWidth": 410, "minHeight": 300 },
+  "features": [
+    { "code": "editor", "explain": "截图、标注与美化", "cmds": ["截图工具", "截图美化", "美化截图", "screenshot", "jtgj", { "type": "img", "label": "标注与美化截图" }, { "type": "files", "label": "用截图工具编辑", "fileType": "file", "match": "/\\.(png|jpe?g|webp|bmp|gif|avif)$/i" }] },
+    { "code": "capture", "explain": "立即框选截图", "cmds": ["截图", "区域截图", "sc"] },
+    { "code": "delayed", "explain": "按设置延时截图", "cmds": ["延时截图", "dsc"] },
+    { "code": "library", "explain": "浏览保存在本机的截图", "cmds": ["截图盒子", "图片盒子"] }
+  ]
+}
