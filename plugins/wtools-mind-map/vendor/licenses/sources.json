@@ -1,0 +1,303 @@
+[
+  {
+    "name": "@pdf-lib/standard-fonts",
+    "noticeSourceVersion": "1.0.0",
+    "files": [
+      "LICENSE.md"
+    ]
+  },
+  {
+    "name": "@pdf-lib/upng",
+    "noticeSourceVersion": "1.0.1",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "@svgdotjs/svg.js",
+    "noticeSourceVersion": "3.2.0",
+    "files": [
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "deepmerge",
+    "noticeSourceVersion": "1.5.2",
+    "files": [
+      "license.txt"
+    ]
+  },
+  {
+    "name": "eventemitter3",
+    "noticeSourceVersion": "4.0.7",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "fast-diff",
+    "noticeSourceVersion": "1.3.0",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "jszip",
+    "noticeSourceVersion": "3.10.1",
+    "files": [
+      "LICENSE.markdown"
+    ]
+  },
+  {
+    "name": "katex",
+    "noticeSourceVersion": "0.16.22",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "lodash-es",
+    "noticeSourceVersion": "4.17.21",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "lodash.clonedeep",
+    "noticeSourceVersion": "4.5.0",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "lodash.isequal",
+    "noticeSourceVersion": "4.5.0",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "mdast-util-from-markdown",
+    "noticeSourceVersion": "1.3.1",
+    "files": [
+      "license"
+    ]
+  },
+  {
+    "name": "mdast-util-to-string",
+    "noticeSourceVersion": "3.2.0",
+    "files": [
+      "license"
+    ]
+  },
+  {
+    "name": "micromark",
+    "noticeSourceVersion": "3.2.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-core-commonmark",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-factory-destination",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-factory-label",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-factory-space",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-factory-title",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-factory-whitespace",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-character",
+    "noticeSourceVersion": "1.2.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-chunked",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-classify-character",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-combine-extensions",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-decode-numeric-character-reference",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-decode-string",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-html-tag-name",
+    "noticeSourceVersion": "1.2.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-normalize-identifier",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-resolve-all",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "micromark-util-subtokenize",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      null
+    ]
+  },
+  {
+    "name": "decode-named-character-reference",
+    "noticeSourceVersion": "1.1.0",
+    "files": [
+      "license"
+    ]
+  },
+  {
+    "name": "pako",
+    "noticeSourceVersion": "1.0.11",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "parchment",
+    "noticeSourceVersion": "3.0.0",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "pdf-lib",
+    "noticeSourceVersion": "1.17.1",
+    "files": [
+      "LICENSE.md"
+    ]
+  },
+  {
+    "name": "quill",
+    "noticeSourceVersion": "2.0.3",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "quill-delta",
+    "noticeSourceVersion": "5.1.0",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "safe-buffer",
+    "noticeSourceVersion": "5.2.1",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "sax",
+    "noticeSourceVersion": "1.4.1",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "string_decoder",
+    "noticeSourceVersion": "1.3.0",
+    "files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "tslib",
+    "noticeSourceVersion": "1.14.1",
+    "files": [
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "unist-util-stringify-position",
+    "noticeSourceVersion": "3.0.3",
+    "files": [
+      "license"
+    ]
+  },
+  {
+    "name": "uuid",
+    "noticeSourceVersion": "9.0.1",
+    "files": [
+      "LICENSE.md"
+    ]
+  },
+  {
+    "name": "xml-js",
+    "noticeSourceVersion": "1.6.11",
+    "files": [
+      "LICENSE"
+    ]
+  }
+]

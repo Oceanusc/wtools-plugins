@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>思绪思维导图</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/mind-map.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="home-view" class="home-view">
+    <header class="app-header">
+      <div class="brand"><img src="logo.svg" alt=""><h1>思绪思维导图</h1><span class="version">本地 · 自由生长</span></div>
+      <div class="header-actions"><button data-action="appearance" data-icon="sun" title="切换明暗模式" aria-label="切换明暗模式"></button><button data-action="help" data-icon="info" title="使用说明" aria-label="使用说明"></button></div>
+    </header>
+    <div class="home-layout">
+      <aside class="home-sidebar">
+        <button class="primary new-map" data-action="new" data-icon="plus">新建思维导图</button>
+        <div class="nav-divider"></div>
+        <nav aria-label="文件导航">
+          <button data-action="import" data-icon="file">打开本地文件</button>
+          <button data-action="folder" data-icon="folder">打开本地文件夹</button>
+          <button data-action="recent" data-icon="clock" class="active">最近文件</button>
+          <button data-action="all" data-icon="summary">全部导图</button>
+          <button data-action="ai" data-icon="ai">AI 生成导图<span class="new-badge">NEW</span></button>
+        </nav>
+        <div id="folder-nav" class="folder-nav"></div>
+        <div class="sidebar-footer"><span class="local-badge"><i></i>文档保存在本机</span><button data-action="settings" data-icon="settings" aria-label="设置" title="设置"></button></div>
+      </aside>
+      <main class="home-main">
+        <div class="section-heading"><div><span class="eyebrow">YOUR MIND, CONNECTED</span><h2 id="list-heading">最近编辑</h2><p id="list-subtitle">让每一个想法，都有生长的空间。</p></div><button id="clear-recent" class="text-button" data-action="clear-recent">清空最近记录</button></div>
+        <div class="list-toolbar"><label class="search-input"><span data-icon="search"></span><input id="file-search" type="search" placeholder="搜索导图名称" aria-label="搜索导图名称"></label><span id="file-count" class="muted"></span></div>
+        <div id="file-grid" class="file-grid"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-illustration"><span data-icon="structure"></span><i></i><i></i></div>
+          <h3>从一个想法开始</h3><p>创建第一张导图，把灵感串联起来。</p>
+          <button class="outline-primary" data-action="new" data-icon="plus">立即创建</button>
+        </div>
+        <p id="home-error" class="error" role="alert" hidden></p>
+      </main>
+    </div>
+  </section>
+
+  <section id="editor-view" class="editor-view" hidden>
+    <header class="editor-header">
+      <div class="editor-brand"><button data-action="home" data-icon="home" aria-label="返回文件首页" title="返回文件首页"></button><span class="header-divider"></span><img src="logo.svg" alt=""><strong>思绪</strong><button data-action="files" data-icon="folder" aria-label="切换文件" title="切换文件"></button></div>
+      <div class="document-name"><input id="document-title" aria-label="导图名称" maxlength="100" value="未命名导图"><span>.smm</span><i id="dirty-dot" hidden></i></div>
+      <span id="save-state" class="save-state" aria-live="polite">已保存</span>
+    </header>
+    <div class="editor-body">
+      <div class="toolbar-wrap">
+        <div id="edit-toolbar" class="edit-toolbar" role="toolbar" aria-label="节点操作">
+          <button data-command="undo" data-icon="undo" title="回退 Ctrl+Z">回退</button><button data-command="redo" data-icon="redo" title="前进 Ctrl+Y">前进</button>
+          <span class="toolbar-divider"></span>
+          <button data-command="painter" data-icon="brush" title="格式刷">格式刷</button><button data-command="sibling" data-icon="sibling" title="同级节点 Enter">同级节点</button><button data-command="child" data-icon="child" title="子节点 Tab">子节点</button><button data-command="delete" data-icon="trash" title="删除节点 Delete">删除</button>
+          <span class="toolbar-divider"></span>
+          <button data-command="image" data-icon="image">图片</button><button data-panel="icons" data-icon="smile">图标贴纸</button><button data-command="link" data-icon="link">超链接</button><button data-command="note" data-icon="note">备注</button><button data-command="tag" data-icon="tag">标签</button><button data-command="summary" data-icon="summary">概要</button><button data-command="relation" data-icon="relation">关联线</button><button data-command="formula" data-icon="formula">公式</button><button data-command="frame" data-icon="frame">外框</button>
+        </div>
+        <div class="file-toolbar"><button data-action="import" data-icon="import">导入</button><button data-action="export" data-icon="export">导出</button><button data-action="save" data-icon="save">保存</button><button class="ai-button" data-action="ai" data-icon="ai">AI 生成</button></div>
+      </div>
+      <div id="canvas-region" class="canvas-region">
+        <div id="canvas" class="canvas" tabindex="0" aria-label="思维导图画布，双击节点编辑，Tab 添加子节点，Enter 添加同级节点"></div>
+        <div id="file-drawer" class="file-drawer" hidden><div class="panel-heading"><h3>切换导图</h3><button data-action="files" data-icon="close" aria-label="关闭文件列表"></button></div><div id="editor-file-list"></div></div>
+        <div id="search-bar" class="canvas-search" hidden><input id="node-query" placeholder="搜索节点" aria-label="搜索节点"><span id="search-count" class="muted">0 / 0</span><button data-command="search-next" title="下一个匹配" aria-label="下一个匹配">↓</button><input id="replace-text" placeholder="替换为" aria-label="替换文本"><button data-command="replace">替换</button><button data-command="replace-all">全部替换</button><button data-command="search-close" data-icon="close" aria-label="关闭搜索"></button></div>
+        <div id="minimap" class="minimap" hidden><div id="minimap-content"></div><div id="minimap-viewport"></div></div>
+        <div id="horizontal-scroll" class="canvas-scroll horizontal" hidden><div></div></div><div id="vertical-scroll" class="canvas-scroll vertical" hidden><div></div></div>
+        <div class="canvas-status"><span id="node-stats">节点 0 · 字数 0</span><span class="canvas-hint">双击编辑 · Tab 子节点 · Enter 同级</span></div>
+        <div class="view-tools" role="toolbar" aria-label="画布操作"><button data-command="center" data-icon="target" title="回到中心" aria-label="回到中心"></button><button data-command="search" data-icon="search" title="搜索替换 Ctrl+F" aria-label="搜索替换"></button><button data-command="minimap" data-icon="map" title="小地图" aria-label="切换小地图" aria-pressed="false"></button><span class="toolbar-divider"></span><button data-command="zoom-out" data-icon="minus" title="缩小" aria-label="缩小"></button><button id="zoom-label" data-command="zoom-reset" title="重置缩放">100%</button><button data-command="zoom-in" data-icon="plus" title="放大" aria-label="放大"></button><button data-command="fit" data-icon="fit" title="适应画布" aria-label="适应画布"></button><span class="toolbar-divider"></span><button data-action="appearance" data-icon="sun" title="切换明暗模式" aria-label="切换明暗模式"></button><button data-command="presentation" data-icon="play" title="演示模式：方向键翻页，Esc 退出" aria-label="开始演示"></button></div>
+      </div>
+      <nav id="panel-nav" class="panel-nav" aria-label="导图设置"><button data-panel="node" data-icon="brush">节点样式</button><button data-panel="base" data-icon="settings">基础样式</button><button data-panel="themes" data-icon="theme">主题</button><button data-panel="layouts" data-icon="structure">结构</button><button data-panel="outline" data-icon="outline">大纲</button><button data-action="settings" data-icon="settings">设置</button><button data-panel="shortcuts" data-icon="keyboard">快捷键</button></nav>
+      <aside id="editor-panel" class="editor-panel" hidden><div class="panel-heading"><h3 id="panel-title"></h3><button data-command="panel-close" data-icon="close" aria-label="关闭面板"></button></div><div id="panel-content" class="panel-content"></div></aside>
+    </div>
+  </section>
+
+  <dialog id="form-dialog"><form method="dialog" id="generic-form"><div class="dialog-heading"><h2 id="form-title"></h2><button type="button" data-close="form-dialog" data-icon="close" aria-label="关闭"></button></div><p id="form-help" class="muted"></p><label id="form-label" for="form-input"></label><textarea id="form-input" rows="4"></textarea><p id="form-error" class="error" role="alert"></p><div class="dialog-actions"><button value="cancel" formnovalidate>取消</button><button class="primary" value="ok">确定</button></div></form></dialog>
+  <dialog id="export-dialog"><div class="dialog-heading"><h2>导出思维导图</h2><button data-close="export-dialog" data-icon="close" aria-label="关闭"></button></div><p class="muted">保存为本地文件，随时分享你的想法。</p><div class="export-grid"><button data-export="smm">SMM<span>可继续编辑</span></button><button data-export="json">JSON<span>完整导图数据</span></button><button data-export="png">PNG<span>高清图片</span></button><button data-export="svg">SVG<span>矢量图像</span></button><button data-export="pdf">PDF<span>便于打印</span></button><button data-export="md">Markdown<span>文本大纲</span></button><button data-export="xmind">XMind<span>跨工具编辑</span></button><button data-export="txt">TXT<span>纯文本</span></button></div><p id="export-state" role="status" class="muted"></p></dialog>
+  <dialog id="settings-dialog"><form id="settings-form"><div class="dialog-heading"><h2>偏好设置</h2><button type="button" data-close="settings-dialog" data-icon="close" aria-label="关闭"></button></div><div class="settings-grid"><label>默认主题<select id="pref-theme"></select></label><label>默认结构<select id="pref-layout"></select></label><label>外观<select id="pref-appearance"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">暗黑</option></select></label><label>鼠标滚轮<select id="pref-wheel"><option value="move">平移画布，Ctrl + 滚轮缩放</option><option value="zoom">缩放画布</option></select></label></div><div class="check-settings"><label><input type="checkbox" id="pref-autosave">自动保存</label><label><input type="checkbox" id="pref-grid">画布网格</label><label><input type="checkbox" id="pref-scrollbars">滚动条</label><label><input type="checkbox" id="pref-minimap">小地图</label></div><p class="muted">默认主题和结构应用于新建导图。外观和画布偏好立即应用。</p><div class="dialog-actions"><button type="button" data-action="ai-settings" data-icon="ai">AI 配置</button><button class="primary" type="submit">保存设置</button></div><p id="settings-error" class="error" role="alert"></p></form></dialog>
+  <dialog id="ai-dialog"><form id="ai-form"><div class="dialog-heading"><h2><span data-icon="ai"></span>让灵感成为导图</h2><button type="button" data-close="ai-dialog" data-icon="close" aria-label="关闭"></button></div><p class="muted">输入主题或粘贴材料，AI 将生成一张新的思维导图。</p><label for="ai-prompt">主题或参考内容</label><textarea id="ai-prompt" rows="5" maxlength="16000" placeholder="例如：为一次周末露营制定计划，包含准备、行程和预算" required></textarea><details id="ai-config"><summary>模型与接口配置</summary><label>Chat Completions 完整地址<input id="ai-endpoint" type="url" required placeholder="https://api.openai.com/v1/chat/completions"></label><label>模型名称<input id="ai-model" required placeholder="填写服务商提供的模型名称"></label><label>API Key<input id="ai-key" type="password" autocomplete="off" placeholder="仅发送给上面配置的服务商"></label><label class="checkbox-label"><input type="checkbox" id="ai-remember">在本机记住 API Key</label><p class="muted">生成时会将输入内容发送给配置的服务商。记住的密钥以明文存储在插件本机设置中，默认仅在本次窗口保留。</p></details><p id="ai-state" role="status" class="muted"></p><div class="dialog-actions"><button type="button" id="ai-cancel">取消请求</button><button type="button" id="ai-save-config">保存配置</button><button class="primary" type="submit" id="ai-generate" data-icon="ai">生成导图</button></div></form></dialog>
+  <dialog id="help-dialog"><div class="dialog-heading"><h2>把想法，慢慢展开</h2><button data-close="help-dialog" data-icon="close" aria-label="关闭"></button></div><div class="help-content"><p>双击节点编辑，按 Tab 添加子节点，Enter 添加同级节点。拖动节点调整关系，拖动空白区域平移，Ctrl + 滚轮缩放。</p><p>文档自动保存到 WTools 插件数据库。手动保存可使用 Ctrl+S。建议定期导出 SMM / JSON 备份。</p><p>打开本地文件或文件夹会导入一份独立副本，编辑和删除仅作用于插件内文档。导出后可在系统保存对话框选择位置；不直接覆盖或删除源文件。文件夹变更需重新选择扫描。</p><p>AI 生成需要配置兼容 Chat Completions 的接口、模型和密钥。离线编辑无需联网。</p><p>编辑引擎：simple-mind-map 0.14.0-fix.3（MIT），原作者 The MindMap Team。此插件为独立 WTools 适配实现，未使用闭源客户端代码。</p></div></dialog>
+  <input id="import-files" type="file" accept=".smm,.json,.xmind,.md,.markdown" multiple hidden>
+  <input id="import-folder" type="file" webkitdirectory multiple hidden>
+  <input id="node-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+  <div id="rich-toolbar" class="rich-toolbar" role="toolbar" aria-label="选中文字格式" hidden><button data-rich="bold" title="加粗" aria-label="加粗"><b>B</b></button><button data-rich="italic" title="斜体" aria-label="斜体"><i>I</i></button><button data-rich="underline" title="下划线" aria-label="下划线"><u>U</u></button><button data-rich="strike" title="删除线" aria-label="删除线"><s>S</s></button><label title="文字颜色"><span class="sr-only">文字颜色</span><input type="color" id="rich-color" value="#407edc"></label><label><span class="sr-only">字号</span><select id="rich-size"><option value="14px">14</option><option value="16px">16</option><option value="18px">18</option><option value="24px">24</option><option value="32px">32</option></select></label><button data-rich="clear" title="清除格式" aria-label="清除格式">Tx</button></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="index.js"></script>
+</body>
+</html>

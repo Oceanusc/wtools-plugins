@@ -1,0 +1,12 @@
+{
+  "name": "wtools-mind-map",
+  "title": "思绪思维导图",
+  "description": "离线思维导图，支持文件管理、多种结构与主题、富文本与公式、大纲编辑、导入导出和 AI 生成。",
+  "version": "1.0.0",
+  "author": "WTools",
+  "main": "index.html",
+  "logo": "logo.svg",
+  "platform": ["win32"],
+  "pluginSetting": {"width": 1280, "height": 820, "minWidth": 640, "minHeight": 480},
+  "features": [{"code": "mind-map", "explain": "打开思绪思维导图", "cmds": ["思绪思维导图", "思绪", "思维导图", "脑图", "mindmap"]}]
+}
