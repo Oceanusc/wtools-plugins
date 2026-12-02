@@ -71,6 +71,13 @@
       "publishedAt": 1795525713872
     },
     {
+      "directory": "wtools-invoice",
+      "category": "productivity",
+      "minWtoolsVersion": "0.6.7",
+      "featured": false,
+      "publishedAt": 1796140800000
+    },
+    {
       "directory": "wtools-markdown",
       "category": "text",
       "minWtoolsVersion": "0.6.7",

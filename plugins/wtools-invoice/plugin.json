@@ -1,0 +1,17 @@
+{
+  "name": "wtools-invoice",
+  "title": "发票处理",
+  "description": "离线处理 PDF 发票：合并排版打印、提取信息到 Excel、批量重命名和分类归档。",
+  "version": "1.0.0",
+  "author": "WTools",
+  "main": "index.html",
+  "logo": "logo.svg",
+  "platform": ["win32"],
+  "pluginSetting": { "width": 1180, "height": 800, "minWidth": 680, "minHeight": 480 },
+  "features": [
+    { "code": "merge", "cmds": ["发票处理", "发票助手", "发票合并打印"] },
+    { "code": "extract", "cmds": ["发票信息提取", "发票转 Excel"] },
+    { "code": "rename", "cmds": ["发票重命名"] },
+    { "code": "archive", "cmds": ["发票划分文件夹", "发票归档"] }
+  ]
+}

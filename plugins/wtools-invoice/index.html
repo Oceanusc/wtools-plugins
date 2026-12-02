@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>发票处理</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/pdf-lib.min.js" defer></script>
+  <script src="vendor/jszip.min.js" defer></script>
+  <script src="index.js" type="module"></script>
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v19l-4-2-3 2-3-2-4 2ZM8 7h8M8 11h8M8 15h5"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8ZM14 3v5h5M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14ZM13 20h8"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v12H3ZM3 6V3h7l2 3h9v3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  </svg>
+  <aside class="sidebar">
+    <div class="brand"><img src="logo.svg" alt=""><div><strong>发票处理</strong><span>让整理更简单</span></div></div>
+    <nav aria-label="发票功能">
+      <button class="nav-item active" data-mode="merge"><svg class="icon"><use href="#i-layout"/></svg><span>发票合并打印</span></button>
+      <button class="nav-item" data-mode="extract"><svg class="icon"><use href="#i-file"/></svg><span>发票信息提取</span></button>
+      <button class="nav-item" data-mode="rename"><svg class="icon"><use href="#i-edit"/></svg><span>发票重命名</span></button>
+      <button class="nav-item" data-mode="archive"><svg class="icon"><use href="#i-folder"/></svg><span>发票划分文件夹</span></button>
+    </nav>
+    <div class="sidebar-bottom"><span class="offline-dot"></span> 全部在本地处理<label class="theme-label">外观<select id="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></div>
+  </aside>
+  <main>
+    <header class="topbar"><div><h1 id="tool-title">发票合并打印</h1><p id="tool-description">PDF 发票智能排版与合并</p></div><div class="toolbar"><button id="add-files"><svg class="icon"><use href="#i-plus"/></svg>添加文件</button><button id="clear-files" class="quiet"><svg class="icon"><use href="#i-trash"/></svg>清空</button></div></header>
+    <input id="file-input" type="file" accept=".pdf,application/pdf" multiple hidden>
+    <section id="empty-state" class="empty-state">
+      <div id="drop-zone" class="drop-zone"><div class="hero-icon"><svg class="icon"><use href="#i-receipt"/></svg></div><span class="eyebrow">INVOICE ASSISTANT</span><h2 id="empty-title">发票合并打印</h2><p id="empty-description">将多张发票，整齐放进一张纸</p><button id="empty-add" class="primary"><svg class="icon"><use href="#i-plus"/></svg>选择 PDF 文件</button><p class="drop-hint">或拖入文件、粘贴文件 · Ctrl+O</p></div>
+      <div class="privacy"><span><svg class="icon"><use href="#i-check"/></svg>本地完成处理</span><span><svg class="icon"><use href="#i-check"/></svg>可断网使用</span><span><svg class="icon"><use href="#i-check"/></svg>保护数据隐私</span></div>
+    </section>
+    <div id="workspace" class="workspace" hidden>
+      <aside id="options" class="options">
+        <section data-options="merge"><h2><svg class="icon"><use href="#i-layout"/></svg>布局设置</h2>
+          <fieldset><legend>打印方向</legend><div class="segmented"><label><input type="radio" name="orientation" value="portrait" checked><span>纵向</span></label><label><input type="radio" name="orientation" value="landscape"><span>横向</span></label></div></fieldset>
+          <div class="field-pair"><label>行数<select id="rows"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label>列数<select id="columns"><option selected>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+          <fieldset><legend>辅助线与边框</legend><label class="check"><input id="cut-lines" type="checkbox" checked>裁剪虚线</label><label class="check"><input id="invoice-border" type="checkbox">发票边框</label></fieldset>
+          <label>排序方式<select id="sort"><option value="selection">按选择顺序</option><option value="name">按文件名</option><option value="date">按开票日期</option><option value="total">按价税合计</option></select></label>
+          <p class="hint">A4 纸张，等比排版。多页 PDF 的每一页分别占一个格子。</p>
+        </section>
+        <section data-options="rename" hidden><h2>命名规则</h2><label>命名模板<input id="name-template" value="{购买方}_{开票日期}_{价税合计}" maxlength="180" spellcheck="false"></label><div id="name-tokens" class="tokens" aria-label="插入命名字段"></div><p class="hint">日期格式为 YYYYMMDD，自动保留 .pdf 后缀；同名文件会添加序号。</p><div class="rule-actions"><button id="save-name-rule">保存规则</button><button id="load-name-rule">恢复规则</button></div><p class="hint">下载重命名后的 ZIP，原文件保留。</p></section>
+        <section data-options="archive" hidden><h2>文件夹规则</h2><label>分类方式<select id="folder-preset"><option value="{年月}">按月份</option><option value="{购买方}">按购买方</option><option value="{销售方}">按开票方</option><option value="{年份}/{年月}">按年份 / 月份</option><option value="{购买方}/{年月}">按购买方 / 月份</option><option value="custom">自定义</option></select></label><label>文件夹模板<input id="folder-template" value="{年月}" maxlength="180" spellcheck="false"></label><div id="folder-tokens" class="tokens" aria-label="插入分类字段"></div><p class="hint">使用 / 创建多级文件夹，最多 4 层。未识别的信息归入“未识别”文件夹。</p><label class="check"><input id="archive-rename" type="checkbox">同时使用重命名模板</label><div class="rule-actions"><button id="save-folder-rule">保存规则</button><button id="load-folder-rule">恢复规则</button></div><p class="hint">下载包含分类文件夹的 ZIP，原文件保留。</p></section>
+      </aside>
+      <section class="content">
+        <div class="content-heading"><div><strong id="content-title">打印预览</strong><span id="file-count" class="muted"></span></div><button id="toggle-list" class="quiet">查看文件列表</button></div>
+        <div id="merge-preview" class="merge-preview"><div id="sheet-message" class="muted">正在准备排版…</div><canvas id="sheet-canvas" hidden></canvas><div class="pager"><button id="sheet-prev" class="icon-button" aria-label="上一张"><svg class="icon back"><use href="#i-chevron"/></svg></button><span id="sheet-page">1 / 1</span><button id="sheet-next" class="icon-button" aria-label="下一张"><svg class="icon"><use href="#i-chevron"/></svg></button></div></div>
+        <div id="file-list" class="file-list" hidden></div>
+      </section>
+    </div>
+    <footer><div id="summary" class="summary">支持 PDF 电子发票 · 文件无需上传</div><div class="footer-actions"><label id="dedupe-control" class="check" hidden><input id="exclude-duplicates" type="checkbox">导出时排除重复票</label><button id="cancel-task" hidden>取消处理</button><button id="start" class="primary" disabled><svg class="icon"><use href="#i-download"/></svg><span id="start-label">合并并下载</span></button></div></footer>
+    <div id="status" class="status" role="status" aria-live="polite">正在加载本地处理模块…</div>
+  </main>
+  <dialog id="preview" class="preview-dialog"><div class="dialog-header"><h2 id="preview-title">发票预览</h2><button id="preview-close" class="icon-button" aria-label="关闭预览"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="preview-body"><p id="preview-message" role="status"></p><canvas id="preview-canvas"></canvas></div><div class="dialog-footer"><button id="preview-prev">上一页</button><span id="preview-page"></span><button id="preview-next">下一页</button></div></dialog>
+  <dialog id="editor" class="editor-dialog"><div class="dialog-header"><h2>核对发票信息</h2><button id="editor-close" class="icon-button" aria-label="关闭编辑"><svg class="icon"><use href="#i-close"/></svg></button></div><form id="edit-form"><p class="hint">修正仅应用于本次队列和导出结果，金额留空表示未识别。</p><div id="edit-fields" class="edit-fields"></div><p id="edit-error" class="error" role="alert"></p><div class="dialog-footer"><button type="button" id="editor-cancel">取消</button><button type="submit" class="primary">保存信息</button></div></form></dialog>
+  <div id="drop-overlay" class="drop-overlay" hidden>松开以添加 PDF 发票</div>
+</body>
+</html>
