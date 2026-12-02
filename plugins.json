@@ -1,6 +1,13 @@
 {
   "plugins": [
     {
+      "directory": "wtools-mind-map",
+      "category": "productivity",
+      "minWtoolsVersion": "0.7.0",
+      "featured": false,
+      "publishedAt": 1796140800000
+    },
+    {
       "directory": "wtools-crypto",
       "category": "development",
       "minWtoolsVersion": "0.6.7",
