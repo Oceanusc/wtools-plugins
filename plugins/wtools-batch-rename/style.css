@@ -95,13 +95,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .empty { display: grid; flex: 1; place-content: center; justify-items: center; gap: 12px; padding: 16px; text-align: center; }
 .empty strong { font-size: 14px; font-weight: 600; }
 .empty-mark { background: var(--accent-bg); border: 1px solid var(--line); color: var(--accent); border-radius: 12px; padding: 7px 12px; font: 600 23px/1.2 "Segoe UI", sans-serif; }
-.preview.dragover { outline: 2px dashed var(--accent); outline-offset: -3px; }
 .notice { background: var(--accent-bg); color: var(--accent); padding: 7px 18px; max-height: 110px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
 .notice.error { background: var(--danger-bg); color: var(--danger); }
-dialog { max-width: min(360px, 90vw); border: 1px solid var(--line); border-radius: 10px; padding: 18px; background: var(--surface); color: var(--ink); }
-dialog::backdrop { background: #11252370; }
-dialog form { display: grid; gap: 12px; }
-dialog .actions { justify-content: flex-end; }
 @media (max-width: 640px) {
   .topbar, footer { padding: 8px; flex-wrap: wrap; }
   main { padding: 8px; }

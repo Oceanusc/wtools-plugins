@@ -1,6 +1,13 @@
 {
   "plugins": [
     {
+      "directory": "wtools-batch-rename",
+      "category": "system",
+      "minWtoolsVersion": "0.8.1",
+      "featured": false,
+      "publishedAt": 1796227200000
+    },
+    {
       "directory": "wtools-screenshot",
       "category": "media",
       "minWtoolsVersion": "0.7.1",

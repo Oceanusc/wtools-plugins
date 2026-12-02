@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>批量重命名</title>
   <link rel="stylesheet" href="style.css">
   <script src="engine.js" defer></script>
@@ -69,7 +68,11 @@
         <section id="panel-smart" hidden>
           <h2>智能重命名</h2>
           <label>命名要求 <textarea id="prompt" rows="5" placeholder="例如 把中文文件名翻译成英文，并按修改日期添加三位序号"></textarea></label>
-          <label>模型 <select id="model"><option value="">uTools 默认模型</option></select></label>
+          <label>AI 服务地址 <input id="ai-url" type="url" placeholder="https://api.example.com/v1"></label>
+          <label>API 密钥（可选） <input id="ai-key" type="password" autocomplete="off"></label>
+          <label>模型 ID <input id="model" list="ai-models" placeholder="输入模型 ID"></label>
+          <datalist id="ai-models"></datalist>
+          <button id="load-models" type="button">获取模型列表</button>
           <p class="hint">生成时会发送命名要求、文件名及创建／修改时间与大小到 AI 服务。</p>
           <button id="generate" type="button" class="accent-soft full">生成预览</button>
           <button id="edit-suggestions" type="button" class="full" hidden>在手动编辑中调整</button>
@@ -102,16 +105,6 @@
       <button id="apply" type="button" class="primary" disabled>执行重命名</button>
     </div>
   </footer>
-  <dialog id="confirm">
-    <form method="dialog">
-      <h2 id="confirm-title"></h2>
-      <p id="confirm-detail"></p>
-      <div class="actions">
-        <button type="submit" value="cancel" autofocus>取消</button>
-        <button id="confirm-action" type="submit" value="confirm" class="primary">确认</button>
-      </div>
-    </form>
-  </dialog>
   <template id="rule-template">
     <fieldset class="rule">
       <legend></legend>
