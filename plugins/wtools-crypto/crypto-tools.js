@@ -109,17 +109,18 @@
   }
 
   function blockCipher(text, options) {
-    const { algorithm, mode, padding, keyFormat, key: keyText, iv: ivText, outputFormat, decrypt } = options;
+    const { algorithm, mode, padding, keyFormat, ivFormat = keyFormat, key: keyText, iv: ivText, outputFormat, decrypt } = options;
     const C = window.CryptoJS;
     requireValue(Boolean(C), "本地加密库未加载，请重新安装插件。");
     const sizes = { aes: [16, 24, 32], des: [8], tripledes: [16, 24] };
     requireValue(Object.hasOwn(sizes, algorithm), "不支持的加密算法。");
     requireValue(["CBC", "ECB"].includes(mode) && ["pkcs7", "none"].includes(padding), "不支持的分组模式或填充方式。");
+    const formatNames = { hex: "Hex", base64: "Base64", utf8: "文本（UTF-8）" };
     const key = parseBytes(keyText, keyFormat, "密钥");
-    requireValue(sizes[algorithm].includes(key.length), `密钥必须是 ${sizes[algorithm].join(" / ")} 字节，当前为 ${key.length} 字节。`);
+    requireValue(sizes[algorithm].includes(key.length), `密钥必须是 ${sizes[algorithm].join(" / ")} 字节，按 ${formatNames[keyFormat]} 解析后为 ${key.length} 字节。${keyFormat !== "utf8" ? "普通文本密钥请选择「文本（UTF-8）」。" : ""}`);
     const blockSize = algorithm === "aes" ? 16 : 8;
-    const iv = mode === "CBC" ? parseBytes(ivText, keyFormat, "IV") : null;
-    requireValue(!iv || iv.length === blockSize, `CBC 模式的 IV 必须是 ${blockSize} 字节。`);
+    const iv = mode === "CBC" ? parseBytes(ivText, ivFormat, "IV") : null;
+    requireValue(!iv || iv.length === blockSize, `CBC 模式的 IV 必须是 ${blockSize} 字节，按 ${formatNames[ivFormat]} 解析后为 ${iv?.length} 字节。${ivFormat !== "utf8" ? "普通文本 IV 请选择「文本（UTF-8）」。" : ""}`);
     let data = decrypt ? parseBytes(text, outputFormat, "密文") : readText(text);
     requireValue(data.length <= MAX_BYTES + blockSize, "密文超出 512 KiB 文本处理范围。");
     if (decrypt || padding === "none") requireValue(data.length > 0 && data.length % blockSize === 0,

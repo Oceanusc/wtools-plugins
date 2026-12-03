@@ -48,15 +48,16 @@
           <div class="option-grid">
             <label for="mode">分组模式<select id="mode"><option value="CBC">CBC</option><option value="ECB">ECB</option></select></label>
             <label for="padding">填充方式<select id="padding"><option value="pkcs7">PKCS#7</option><option value="none">无填充</option></select></label>
-            <label for="key-format">密钥 / IV 格式<select id="key-format"><option value="hex">Hex</option><option value="base64">Base64</option><option value="utf8">UTF-8 文本</option></select></label>
+            <label for="key-format">密钥格式<select id="key-format"><option value="utf8">文本（UTF-8）</option><option value="hex">Hex</option><option value="base64">Base64</option></select></label>
           </div>
           <label for="key">密钥 <span id="key-size" class="hint">16 / 24 / 32 字节</span></label>
           <div class="field-row"><input id="key" type="password" maxlength="4096" autocomplete="off" spellcheck="false" aria-describedby="block-hint"><button id="toggle-key" type="button" aria-pressed="false">显示</button><button id="generate-key" type="button">随机密钥</button></div>
           <div id="iv-field">
             <label for="iv">初始化向量 IV <span id="iv-size" class="hint">16 字节</span></label>
+            <div class="format-field"><label for="iv-format">IV 格式</label><select id="iv-format"><option value="utf8">文本（UTF-8）</option><option value="hex">Hex</option><option value="base64">Base64</option></select></div>
             <div class="field-row"><input id="iv" type="text" maxlength="4096" autocomplete="off" spellcheck="false" aria-describedby="block-hint"><button id="generate-iv" type="button">随机 IV</button></div>
           </div>
-          <p id="block-hint" class="hint">输入原始密钥，不使用密码派生；密文不包含 IV，请单独保留。</p>
+          <p id="block-hint" class="hint">密钥和 IV 分别选择格式；普通字符串请选择「文本（UTF-8）」，对应其他工具的 string。切换格式保留输入原文；密文不包含 IV，请单独保留。</p>
         </div>
 
         <div id="rsa-settings" hidden>

@@ -13,7 +13,7 @@
     rsa: ["RSA", "RSA 加密", "RSA 解密", "RSA 密钥"]
   };
   let decrypt = false, busy = false, hasResult = false, revision = 0;
-  let keyFormat = "hex", theme = "system";
+  let theme = "system";
 
   function notice(message = "", error = false) {
     $("status").textContent = message;
@@ -76,7 +76,8 @@
     return {
       algorithm: $("algorithm").value, decrypt, password: $("password").value,
       mode: $("mode").value, padding: $("padding").value,
-      key: $("key").value, iv: $("iv").value, keyFormat,
+      key: $("key").value, iv: $("iv").value,
+      keyFormat: $("key-format").value, ivFormat: $("iv-format").value,
       outputFormat: $("output-format").value,
       publicKey: $("public-key").value, privateKey: $("private-key").value
     };
@@ -111,45 +112,23 @@
     } catch (error) { notice(`复制失败：${error.message}`, true); }
   }
 
-  function setKeyFormat(next) {
-    try {
-      const values = ["key", "iv"].map(id => {
-        const value = $(id).value;
-        if (!value) return "";
-        const bytes = C.parseBytes(value, keyFormat, id === "key" ? "密钥" : "IV");
-        if (next !== "utf8") return C.formatBytes(bytes, next);
-        let decoded;
-        try { decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); }
-        catch { throw new Error("当前密钥或 IV 无法表示为 UTF-8 文本，请使用 Hex 或 Base64。"); }
-        if (/[\r\n]/.test(decoded)) throw new Error("当前密钥或 IV 含换行字节，请使用 Hex 或 Base64。");
-        return decoded;
-      });
-      [$("key").value, $("iv").value] = values;
-      keyFormat = next;
-      $("key-format").value = next;
-      return true;
-    } catch (error) {
-      $("key-format").value = keyFormat;
-      notice(error.message, true);
-      return false;
-    }
-  }
-
   function generateSecret(ivOnly) {
     invalidate();
     try {
       if (ivOnly) {
-        if (keyFormat === "utf8" && !setKeyFormat("hex")) return;
         const size = $("algorithm").value === "aes" ? 16 : 8;
-        $("iv").value = C.formatBytes(C.randomBytes(size), keyFormat);
+        const ivFormat = $("iv-format").value === "utf8" ? "hex" : $("iv-format").value;
+        const nextIv = C.formatBytes(C.randomBytes(size), ivFormat);
+        $("iv-format").value = ivFormat;
+        $("iv").value = nextIv;
         notice("已生成随机 IV；本次加密后请与密文一起保留。");
       } else {
         const algorithm = $("algorithm").value;
         const keySize = algorithm === "aes" ? 32 : algorithm === "des" ? 8 : 24;
         const nextKey = C.formatBytes(C.randomBytes(keySize), "hex");
         const nextIv = C.formatBytes(C.randomBytes(algorithm === "aes" ? 16 : 8), "hex");
-        keyFormat = "hex";
         $("key-format").value = "hex";
+        $("iv-format").value = "hex";
         $("key").value = nextKey;
         $("iv").value = nextIv;
         notice("已生成随机密钥和 IV（Hex），请自行保存。");
@@ -208,15 +187,10 @@
       $(button).setAttribute("aria-pressed", String(visible));
     };
   }
-  $("key-format").onchange = () => {
-    invalidate();
-    setKeyFormat($("key-format").value);
-    render();
-  };
   for (const id of ["input", "password", "key", "iv", "public-key", "private-key"]) {
     $(id).addEventListener("input", () => { invalidate(); render(); });
   }
-  for (const id of ["algorithm", "mode", "padding", "output-format", "rsa-bits"]) {
+  for (const id of ["algorithm", "mode", "padding", "key-format", "iv-format", "output-format", "rsa-bits"]) {
     $(id).onchange = () => { invalidate(); render(); };
   }
   for (const button of document.querySelectorAll("[data-direction]")) {

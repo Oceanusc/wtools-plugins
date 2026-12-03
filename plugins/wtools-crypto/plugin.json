@@ -2,7 +2,7 @@
   "name": "wtools-crypto",
   "title": "加解密助手",
   "description": "离线 AES 密码加解密、AES / DES / 3DES 兼容加解密与 RSA-OAEP 公私钥工具，支持 CBC / ECB、Base64 / Hex、随机密钥与 PEM 密钥生成。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "WTools",
   "main": "index.html",
   "logo": "logo.svg",
