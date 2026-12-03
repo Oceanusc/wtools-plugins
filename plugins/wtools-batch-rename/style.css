@@ -1,27 +1,29 @@
 :root {
   color-scheme: light dark;
-  --base: #f2f5f4;
+  --base: #fafafa;
   --surface: #fff;
-  --ink: #1b2927;
-  --muted: #546663;
-  --line: #d6e2df;
-  --accent: #076b5e;
-  --accent-bg: #e3f3ee;
-  --primary: #096b5e;
+  --ink: #262626;
+  --muted: #666;
+  --line: #e5e5e5;
+  --accent: #404040;
+  --accent-bg: #f0f0f0;
+  --primary: #262626;
+  --primary-hover: #404040;
   --danger: #a62632;
   --danger-bg: #fff0f0;
   font: 14px/1.5 "Segoe UI", "Microsoft YaHei UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --base: #171e1d;
-    --surface: #202a28;
-    --ink: #e1ede9;
-    --muted: #aabdb7;
-    --line: #3b4b47;
-    --accent: #8be0cb;
-    --accent-bg: #263e38;
-    --primary: #096b5e;
+    --base: #181818;
+    --surface: #202020;
+    --ink: #ededed;
+    --muted: #ababab;
+    --line: #3b3b3b;
+    --accent: #dedede;
+    --accent-bg: #303030;
+    --primary: #505050;
+    --primary-hover: #606060;
     --danger: #ffb0b7;
     --danger-bg: #48272b;
   }
@@ -45,11 +47,12 @@ button:disabled { opacity: .5; cursor: default; }
 footer { border-top: 1px solid var(--line); }
 .brand, .actions, .modes, .fields, .rule-actions, .tokens, .sort { display: flex; align-items: center; gap: 8px; }
 .brand { gap: 11px; }
-.brand img { border-radius: 10px; }
+.brand img { border-radius: 10px; filter: grayscale(1); }
 .quiet { background: transparent; border-color: transparent; color: var(--muted); }
-.accent-soft { background: var(--accent-bg); color: var(--accent); border-color: transparent; font-weight: 600; }
+.accent-soft { background: var(--surface); color: var(--ink); border-color: var(--line); font-weight: 500; }
 .primary { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; padding-inline: 18px; }
-.primary:hover:not(:disabled) { background: #087b6c; }
+.primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+.primary:disabled { background: var(--line); border-color: var(--line); color: var(--muted); opacity: 1; }
 main { flex: 1; min-height: 0; padding: 12px 18px; display: flex; flex-direction: column; gap: 12px; }
 .modes { overflow-x: auto; flex: none; }
 .modes button { background: transparent; border-color: transparent; color: var(--muted); }
