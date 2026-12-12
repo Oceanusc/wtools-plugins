@@ -16,6 +16,8 @@ function load() {
   if (!api?.db?.promises?.postAttachment) { message("请使用支持本地附件库的 WTools 版本打开此插件。", true); return; }
   try {
     notes = api.db.allDocs(prefix).filter((doc) => doc._id !== prefix + "settings").sort((a,b) => b.updatedAt - a.updatedAt);
+    const attachments = new Set(notes.map(note => note.attachment));
+    for (const id of urls.keys()) if (!attachments.has(id)) releaseImage(id);
     tags = api.db.get(prefix + "settings")?.tags || [];
     render();
   } catch (error) { message(`无法读取收藏：${error.message}`, true); }
@@ -46,10 +48,16 @@ function highlight(text, language) {
   }
   fragment.append(document.createTextNode(text.slice(offset))); return fragment;
 }
+function releaseImage(id) {
+  const url = urls.get(id);
+  if (url) URL.revokeObjectURL(url);
+  urls.delete(id);
+}
 async function imageURL(note) {
   if (urls.has(note.attachment)) return urls.get(note.attachment);
   const bytes = await api.db.promises.getAttachment(note.attachment);
-  if (!bytes) throw new Error("图片附件不存在");
+  if (urls.has(note.attachment)) return urls.get(note.attachment);
+  if (!bytes || !notes.some(n => n.attachment === note.attachment)) throw new Error("图片附件不存在");
   const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" })); urls.set(note.attachment,url); return url;
 }
 function render() {
@@ -165,7 +173,10 @@ $("editor").onsubmit = async (event) => {
     if (remindAt || editing?.remindAt) await legacy({op:"save",id:legacyId,title:(remark || body.slice(0,60) || "收藏提醒").slice(0,100),body,remindAt});
     put({ _id:id,type,body:type === "image" ? "" : body,tag,remark,language:$("language").value,attachment,legacyId,remindAt,updatedAt:Date.now() });
     staged = null;
-    if (editing?.attachment && editing.attachment !== attachment) await api.db.promises.removeAttachment(editing.attachment).catch(() => {});
+    if (editing?.attachment && editing.attachment !== attachment) {
+      releaseImage(editing.attachment);
+      await api.db.promises.removeAttachment(editing.attachment).catch(() => {});
+    }
     selected = id; activeTag = tag || "-"; $("search").value = ""; $("dialog").close(); imageVersion++; load(); message("已保存");
   } catch(error) { $("editor-error").textContent = error.message; if (staged) await api.db.promises.removeAttachment(staged).catch(() => {}); }
   finally { busy = false; $("editor").querySelector("fieldset").disabled = false; updateTools(); }
@@ -177,7 +188,7 @@ $("remove").onclick = action(async () => {
   try { for (const note of targets) {
     if (note.remindAt) await legacy({op:"remove",id:note.legacyId});
     const result = api.db.remove(note._id); if (!result?.ok) throw new Error("删除失败");
-    if (note.attachment) { const url = urls.get(note.attachment); if (url) URL.revokeObjectURL(url); urls.delete(note.attachment); await api.db.promises.removeAttachment(note.attachment).catch(() => {}); }
+    if (note.attachment) { releaseImage(note.attachment); await api.db.promises.removeAttachment(note.attachment).catch(() => {}); }
     checked.delete(note._id);
   } message("已删除"); } finally { busy = false; load(); }
 });

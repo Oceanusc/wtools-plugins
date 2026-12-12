@@ -1,3 +1,4 @@
+import { zipName, saveToDirectory } from './output.js';
 import {
   abortCurrentJob,
   buildPreviewMp4,
@@ -106,19 +107,8 @@ async function saveOutput(blob, fileName, { silent = false } = {}) {
   let fallback = '';
   if (directory) {
     try {
-      if (directory.path) {
-        if (blob.size > HOST_FILE_LIMIT) throw new Error('文件超过宿主的 16 MiB 写入上限');
-        const path = directory.path.replace(/[\\/]+$/, '') + '\\' + fileName;
-        if (!await api.fs.writeFile(path, blob, { overwrite: true })) throw new Error('文件未写入');
-      } else {
-        let perm = await directory.queryPermission({ mode: 'readwrite' });
-        if (perm !== 'granted') perm = await directory.requestPermission({ mode: 'readwrite' });
-        if (perm !== 'granted') throw new Error('未获得该目录的写入权限');
-        const fileHandle = await directory.getFileHandle(fileName, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-      }
+      if (directory.path && blob.size > HOST_FILE_LIMIT) throw new Error('文件超过宿主的 16 MiB 写入上限');
+      fileName = await saveToDirectory(directory, blob, fileName, api?.fs);
       if (!silent) toast(`已保存到目录「${directory.name}」：${fileName}`);
       return;
     } catch (err) {
@@ -206,7 +196,7 @@ function probeVideoMeta(file) {
       };
     };
 
-    video.onerror = () => {
+    const handleError = () => {
       clearTimeout(timer);
       finish({ duration: 0, width: 0, height: 0, thumbUrl: '' });
     };
@@ -450,11 +440,12 @@ async function openPreview(item) {
   statusEl.hidden = true;
   dialog.showModal();
 
+  let converting = false;
   const tryTranscodePreview = async () => {
-    if (!dialog.open) return;
+    if (!dialog.open || converting) return;
     if (item.previewUrl) {
-      video.src = item.previewUrl;
-      video.play().catch(() => {});
+      statusEl.textContent = '无法播放转换后的预览视频';
+      statusEl.hidden = false;
       return;
     }
     if (state.running) {
@@ -462,19 +453,22 @@ async function openPreview(item) {
       statusEl.hidden = false;
       return;
     }
+    converting = true;
     video.pause();
     statusEl.textContent = '正在转换预览格式，请稍候...';
     statusEl.hidden = false;
     try {
       const blob = await buildPreviewMp4(item.file);
+      if (!dialog.open || video.onerror !== handleError) return;
       item.previewUrl = URL.createObjectURL(blob);
-      if (!dialog.open) return;
       statusEl.hidden = true;
       video.src = item.previewUrl;
       video.play().catch(() => {});
     } catch (err) {
-      if (!dialog.open) return;
+      if (!dialog.open || video.onerror !== handleError) return;
       statusEl.textContent = `该视频编码暂不支持浏览器直接预览（${err.message}）`;
+    } finally {
+      converting = false;
     }
   };
 
@@ -486,12 +480,13 @@ async function openPreview(item) {
       video.play().catch(() => {});
     }
   };
-  video.onerror = () => {
+  const handleError = () => {
     if (video.getAttribute('src')) {
       void tryTranscodePreview();
     }
   };
 
+  video.onerror = handleError;
   video.src = item.previewUrl || item.url;
 }
 
@@ -684,17 +679,7 @@ async function downloadAllZip() {
   const zip = new JSZip();
   const used = new Set();
   for (const item of ready) {
-    let name = item.result.fileName;
-    if (used.has(name)) {
-      const dot = name.lastIndexOf('.');
-      const base = dot >= 0 ? name.slice(0, dot) : name;
-      const ext = dot >= 0 ? name.slice(dot) : '';
-      let n = 2;
-      while (used.has(`${base}_${n}${ext}`)) n++;
-      name = `${base}_${n}${ext}`;
-    }
-    used.add(name);
-    zip.file(name, item.result.blob);
+    zip.file(zipName(item.result.fileName, used), item.result.blob);
   }
   const blob = await zip.generateAsync({ type: 'blob' });
   await saveOutput(blob, 'video_batch_results.zip');
@@ -897,6 +882,7 @@ function bindEvents() {
     $('preview-dialog').close();
   });
   $('preview-dialog').addEventListener('close', () => {
+    if ($('preview-dialog').open) return;
     const v = $('preview-video');
     v.onloadedmetadata = null;
     v.onerror = null;

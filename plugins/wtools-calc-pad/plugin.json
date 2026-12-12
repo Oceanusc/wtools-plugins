@@ -2,7 +2,7 @@
   "name": "wtools-calc-pad",
   "title": "计算稿纸",
   "description": "高效简洁的计算工具，实时计算、自动保存，像稿纸一样记录每一步过程，支持回车带入结果、行内备注与多稿纸管理。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "WTools",
   "main": "index.html",
   "logo": "logo.svg",

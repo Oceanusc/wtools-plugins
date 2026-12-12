@@ -2,7 +2,7 @@
   "name": "wtools-screenshot",
   "title": "截图工具",
   "description": "轻巧好玩的截图与美化工具：多屏框选、延时截图、画笔、箭头、文字、序号、马赛克、裁剪、渐变背景、圆角阴影、置顶贴图与本地图片盒子。",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "WTools",
   "main": "index.html",
   "logo": "logo.svg",

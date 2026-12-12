@@ -344,6 +344,8 @@ function bind() {
     }catch(error){toast(error.message||'无法打开网页，请右击复制链接');}
   },true);
   $('editor').addEventListener('contextmenu',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();popup([['复制链接地址',async()=>{if(!await api.copyText(a.getAttribute('href')||''))throw new Error('链接复制失败');toast('已复制链接地址');}]],e.clientX,e.clientY);});
+  document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) save(); });
+  api?.onPluginOut?.(() => { if (dirty) save(); });
   window.addEventListener('beforeunload',e=>{if(!save()){e.preventDefault();e.returnValue='笔记尚未保存';}});
 }
 async function init(){

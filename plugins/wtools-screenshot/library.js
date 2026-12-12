@@ -25,12 +25,24 @@ export async function listImages() {
   return records.sort((a, b) => b.created - a.created);
 }
 export async function keepImage(blob, width, height) {
-  const records = await listImages();
-  if (records.length >= 60 || records.reduce((sum, item) => sum + item.blob.size, 0) + blob.size > 128 * 1024 * 1024) {
-    throw new Error('图片盒子最多保存 60 张或 128 MiB，请先导出并移除不需要的图片');
-  }
+  const db = await open();
   const record = { id: crypto.randomUUID(), blob, width, height, created: Date.now() };
-  await transaction('readwrite', store => store.add(record));
+  // Serialize the capacity check and insertion across all open windows.
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('images', 'readwrite');
+    const store = tx.objectStore('images');
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const records = request.result;
+      if (records.length >= 60 || records.reduce((sum, item) => sum + item.blob.size, blob.size) > 128 * 1024 * 1024) {
+        reject(new Error('图片盒子最多保存 60 张或 128 MiB，请先导出并移除不需要的图片'));
+        return;
+      }
+      store.add(record);
+    };
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(new Error('图片盒子写入失败，可能是本机存储空间不足'));
+  });
   return record;
 }
 export function removeImage(id) { return transaction('readwrite', store => store.delete(id)); }

@@ -758,5 +758,13 @@ window.addEventListener("focus", refresh);
 setInterval(() => {
   if (!document.hidden) refresh();
 }, 2500);
-setInterval(renderTimer, 250);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    renderTimer();
+    refresh();
+  }
+});
+setInterval(() => {
+  if (!document.hidden && state?.timer.deadline != null) renderTimer();
+}, 250);
 refresh();

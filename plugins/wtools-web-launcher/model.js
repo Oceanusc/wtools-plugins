@@ -4,7 +4,9 @@
   function normalizeUrl(value) {
     const raw = value.trim();
     if (!raw || /[\s\u0000-\u001f\u007f]/u.test(raw)) throw new Error("请输入有效的网址，网址中不能包含空格。");
-    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`);
+    const hostPort = /^(?:localhost|[\w-]+(?:\.[\w-]+)+):\d+(?:[/?#]|$)/i.test(raw);
+    const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(raw);
+    const url = new URL(hasScheme && !hostPort ? raw : "https://" + raw);
     if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error("仅支持不含用户名和密码的 HTTP / HTTPS 网址。");
     if (url.href.length > 4096) throw new Error("网址不能超过 4096 个字符。");
     return url.href;

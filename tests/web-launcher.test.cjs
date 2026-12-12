@@ -21,3 +21,9 @@ test('saved data round trips and rejects orphan categories and unknown browsers'
   const command = structuredClone(data); command.entries[0].urls[0].browser = 'powershell';
   assert.throws(() => m.validateState(command));
 });
+test('recognizes a host with a port while preserving explicit protocols', () => {
+  assert.equal(m.normalizeUrl('localhost:8080/a'), 'https://localhost:8080/a');
+  assert.equal(m.normalizeUrl('example.com:8443'), 'https://example.com:8443/');
+  assert.equal(m.normalizeUrl('http://localhost:3000'), 'http://localhost:3000/');
+  assert.throws(() => m.normalizeUrl('javascript:123'));
+});

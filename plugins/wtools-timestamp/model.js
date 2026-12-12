@@ -116,9 +116,13 @@ window.Timestamp = (() => {
 
   function availableZones() {
     const supported = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-    return [...new Set([...defaultZones, ...supported])].filter(zone => {
+    // Only probe defaults missing from the runtime's own supported list.
+    const known = new Set(supported);
+    const defaults = defaultZones.filter(zone => {
+      if (known.has(zone)) return true;
       try { partsAt(Date.now(), zone); return true; } catch { return false; }
     });
+    return [...new Set([...defaults, ...supported])];
   }
 
   const zoneName = zone => cities[zone] ?? zone.split("/").slice(1).join(" / ").replace(/_/g, " ");

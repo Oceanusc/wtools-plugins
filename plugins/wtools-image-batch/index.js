@@ -1,3 +1,4 @@
+import { zipName, saveToDirectory } from './output.js';
 import { getExt, formatBytes } from './codecs.js';
 import { decodeImageFile, processSingle, cropRegion, mergeToPdf, mergeToImage, mergeToGif } from './engine.js';
 
@@ -137,29 +138,12 @@ async function clearSaveDirectory() {
   showToast('已恢复为默认下载目录');
 }
 
-async function writeToDirHandle(handle, blob, filename) {
-  let perm = await handle.queryPermission?.({ mode: 'readwrite' });
-  if (perm !== 'granted') {
-    perm = await handle.requestPermission?.({ mode: 'readwrite' });
-  }
-  if (perm !== 'granted') throw new Error('未获得该目录的写入权限');
-  const fileHandle = await handle.getFileHandle(filename, { create: true });
-  const writable = await fileHandle.createWritable();
-  await writable.write(blob);
-  await writable.close();
-}
-
 async function saveBlob(blob, filename, silent = false, directory = state.saveDirectory) {
   let fallback = '';
   if (directory) {
     try {
-      if (directory.path) {
-        if (blob.size > HOST_FILE_LIMIT) throw new Error('文件超过宿主的 16 MiB 写入上限');
-        const path = directory.path.replace(/[\\/]+$/, '') + '\\' + filename;
-        if (!await api.fs.writeFile(path, blob, { overwrite: true })) throw new Error('文件未写入');
-      } else {
-        await writeToDirHandle(directory, blob, filename);
-      }
+      if (directory.path && blob.size > HOST_FILE_LIMIT) throw new Error('文件超过宿主的 16 MiB 写入上限');
+      filename = await saveToDirectory(directory, blob, filename, api?.fs);
       if (!silent) {
         const msg = `已保存到「${directory.name}」：${filename}`;
         showToast(msg);
@@ -515,9 +499,16 @@ function collectOptions() {
   return {};
 }
 
-async function openEffectPreview(item) {
+function releasePreview() {
+  $('preview-orig-img').removeAttribute('src');
+  $('preview-out-img').removeAttribute('src');
   previewUrls.forEach(u => URL.revokeObjectURL(u));
   previewUrls = [];
+}
+
+async function openEffectPreview(item) {
+  releasePreview();
+  const session = previewUrls;
   $('preview-title').textContent = `效果预览 — ${item.name}`;
   $('preview-orig-meta').textContent = `原图：${formatBytes(item.size)} · ${item.width} × ${item.height}`;
   $('preview-out-meta').textContent = '正在生成预览…';
@@ -529,6 +520,7 @@ async function openEffectPreview(item) {
 
   try {
     const out = await processSingle(item, state.mode, collectOptions());
+    if (session !== previewUrls || !$('preview-dialog').open) return;
     const outUrl = URL.createObjectURL(out.blob);
     previewUrls.push(outUrl);
     $('preview-out-img').src = outUrl;
@@ -536,6 +528,7 @@ async function openEffectPreview(item) {
     const sign = out.blob.size > item.size ? '+' : '';
     $('preview-out-meta').textContent = `处理后：${formatBytes(out.blob.size)} (${sign}${pct}%) · ${out.width} × ${out.height}`;
   } catch (err) {
+    if (session !== previewUrls) return;
     $('preview-out-meta').textContent = err.message || '无法预览';
   }
 }
@@ -761,16 +754,9 @@ async function downloadAllResults() {
     return;
   }
   const zip = new window.JSZip();
-  const usedNames = new Map();
+  const used = new Set();
   for (const r of ok) {
-    let fname = r.name;
-    const count = usedNames.get(fname) || 0;
-    if (count > 0) {
-      const dot = fname.lastIndexOf('.');
-      fname = dot > 0 ? `${fname.slice(0, dot)}_${count}${fname.slice(dot)}` : `${fname}_${count}`;
-    }
-    usedNames.set(r.name, count + 1);
-    zip.file(fname, r.blob);
+    zip.file(zipName(r.name, used), r.blob);
   }
   const zipBlob = await zip.generateAsync({ type: 'blob' });
   await saveBlob(zipBlob, `图片批量处理_${ok.length}张.zip`);
@@ -1193,6 +1179,7 @@ function bindEvents() {
   $('btn-pick-dir-bar').addEventListener('click', () => pickSaveDirectory());
 
   // Dialogs
+  $('preview-dialog').addEventListener('close', () => { if (!$('preview-dialog').open) releasePreview(); });
   $('preview-close').addEventListener('click', () => $('preview-dialog').close());
   $('btn-settings').addEventListener('click', () => $('settings-dialog').showModal());
   $('settings-close').addEventListener('click', () => $('settings-dialog').close());

@@ -27,6 +27,7 @@
 
   let toastTimer = null;
   let saveTimer = null;
+  let readFailed = false, writeFailed = false;
   let editingNoteRowId = null;
 
   function uid() {
@@ -115,7 +116,9 @@
   try {
     state = normalizeState(store.getItem(STORAGE_KEY));
   } catch {
+    readFailed = true;
     state = normalizeState(null);
+    showToast("稿纸读取失败，已停止自动保存，请重新打开");
   }
 
   function activeSheet() {
@@ -124,10 +127,17 @@
 
   function persistImmediate() {
     clearTimeout(saveTimer);
+    saveTimer = null;
+    if (readFailed) {
+      showToast("原稿纸读取失败，本次内容未保存，请复制备份");
+      return;
+    }
     try {
       store.setItem(STORAGE_KEY, state);
+      writeFailed = false;
     } catch {
-      // Ignore storage quota/transient errors silently to keep typing smooth
+      writeFailed = true;
+      showToast("稿纸保存失败，请复制备份并检查存储空间");
     }
   }
 
@@ -189,6 +199,7 @@
     if (res.empty) {
       eqEl.hidden = false;
       btnEl.hidden = false;
+      btnEl.title = "暂无计算结果";
       btnEl.textContent = "";
       btnEl.dataset.raw = "";
       btnEl.dataset.formatted = "";
@@ -214,6 +225,7 @@
     if (isTrailingIncomplete(expr)) {
       eqEl.hidden = false;
       btnEl.hidden = false;
+      btnEl.title = "暂无计算结果";
       btnEl.textContent = "";
       btnEl.dataset.raw = "";
       btnEl.dataset.formatted = "";
@@ -724,7 +736,10 @@
     rowsListEl.querySelectorAll(".formula-input").forEach(autoResize);
   });
 
-  window.addEventListener("beforeunload", persistImmediate);
+  const flush = () => { if (saveTimer !== null || writeFailed) persistImmediate(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+  api?.onPluginOut?.(flush);
+  window.addEventListener("beforeunload", flush);
 
   api?.onPluginEnter?.(entry => {
     const payload = typeof entry?.payload === "string" ? entry.payload.trim() : "";
